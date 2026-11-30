@@ -11,14 +11,15 @@ SilverStripe\CMS\Model\SiteTree:
     - App\Extensions\SEOMetaExtension
 
 App\Extensions\SEOMetaExtension:
-  # Feeds LegalService.areaServed and every practice-area Service node. Set per site, e.g.
-  #   area_served:
-  #     - Calgary
-  #     - Alberta
-  # Empty = the property is left out of the schema.
-  area_served: []
-  # <title> suffix for blog posts (the full firm name pushes most post titles past 60 chars).
-  # Empty = blog posts use the SiteConfig title like every other page.
-  short_brand: ''
+  # schema.org type of the site-wide business node (the starter's default, LegalService, is for law firms).
+  # Lynx is a triathlon and swim club.
+  business_type: SportsClub
+  # Feeds the business node's areaServed. Empty = the property is left out of the schema.
+  area_served:
+    - Calgary
+    - Alberta
+  # <title> suffix for blog posts. The WordPress site titled every post "Post title | Lynx Triathlon",
+  # while the site title itself is in capitals (LYNX TRIATHLON).
+  short_brand: 'Lynx Triathlon'
   og_locale: en_CA
   schema_language: en-CA

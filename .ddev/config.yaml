@@ -1,7 +1,8 @@
 # DDEV on the Mac: `ddev start`, then `ddev composer install` and `ddev exec vendor/bin/sake db:build --flush`.
-# No name is set, so DDEV names the project after its folder: each site built from the starter gets its own
-# https://<folder>.ddev.site. PHP and MariaDB match production (Betty: PHP 8.4, MariaDB 10.11).
+# Named explicitly: the folder is site.nosync (kept out of iCloud), which is not a valid DDEV name.
+# PHP and MariaDB match production (Bertha: PHP 8.4, MariaDB 10.11).
 # DDEV does not manage .env here: copy .env.example to .env (its defaults are DDEV's).
+name: lynxtriathlon
 type: silverstripe
 docroot: public
 php_version: "8.4"

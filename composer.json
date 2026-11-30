@@ -1,7 +1,7 @@
 {
-    "name": "icona/ss6-starter",
+    "name": "icona/lynxtriathlon",
     "type": "silverstripe-recipe",
-    "description": "ICONA SilverStripe 6 site starter: the fleet pattern with no client identity",
+    "description": "lynxtriathlon.ca: the Lynx Triathlon club website on SilverStripe 6",
     "license": "BSD-3-Clause",
     "require": {
         "php": "^8.4",

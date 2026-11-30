@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cb35c8aaf70b659b9dcd0c8855cef953",
+    "content-hash": "79d42bf3c8af726497e377fe4b792d2f",
     "packages": [
         {
             "name": "bummzack/sortablefile",

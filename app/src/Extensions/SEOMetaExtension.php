@@ -35,7 +35,10 @@ use SilverStripe\SiteConfig\SiteConfig;
  */
 class SEOMetaExtension extends Extension
 {
-    /** Populated from app/_config/seo.yml. Feeds LegalService.areaServed and every Service node. */
+    /** schema.org type of the site-wide business node. The starter's default, LegalService, is for law firms. */
+    private static $business_type = 'LegalService';
+
+    /** Populated from app/_config/seo.yml. Feeds the business node's areaServed and every Service node. */
     private static $area_served = [];
 
     /** Short brand used as the <title> suffix on blog posts, where the full firm name would overrun 60 chars. */
@@ -334,7 +337,7 @@ class SEOMetaExtension extends Extension
             switch ($type) {
                 case 'Organization':
                     $orgId = $node['@id'] ?? $orgId;
-                    $node = $this->legalServiceNode($node, $siteConfig, $base);
+                    $node = $this->businessNode($node, $siteConfig, $base);
                     break;
                 case 'WebSite':
                     $node['inLanguage'] = $language;
@@ -377,9 +380,10 @@ class SEOMetaExtension extends Extension
         $graph['@graph'] = array_values($nodes);
     }
 
-    private function legalServiceNode(array $node, SiteConfig $siteConfig, string $base): array
+    private function businessNode(array $node, SiteConfig $siteConfig, string $base): array
     {
-        $node['@type'] = 'LegalService';
+        $type = trim((string) Config::inst()->get(self::class, 'business_type'));
+        $node['@type'] = $type !== '' ? $type : 'LegalService';
         $node['name'] = (string) $siteConfig->Title;
         $node['url'] = $base;
         $this->addIfNotEmpty($node, 'telephone', $siteConfig->Phone);
