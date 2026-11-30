@@ -22,6 +22,12 @@ SilverStripe\UserForms\Form\UserForm:
 SilverStripe\UserForms\Model\UserDefinedForm:
   recipients_warning_enabled: true
 
+# A form email's subject stays plain text: userforms HTML-escapes merge-field values, so "$Subject" in a recipient's
+# subject turned an apostrophe into "&#039;". See app/src/Extensions/PlainTextEmailSubjectExtension.php.
+SilverStripe\UserForms\Control\UserDefinedFormController:
+  extensions:
+    - App\Extensions\PlainTextEmailSubjectExtension
+
 # AnchorFill(): a Fill() crop that keeps the left or right side, for Page::HeroImageFill() (HeroFocusX).
 SilverStripe\Assets\Image:
   extensions:
