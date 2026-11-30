@@ -83,6 +83,33 @@ What differs from the WordPress page, on purpose:
   is no publish step for races.
 - **Search** is at `/search/?s=term`, from the box in the header and the one in the footer. It matches the
   title and body of published pages and posts. WordPress's `/?s=term` redirects to it.
+- **Contact Us** is a `ContactPage` (userforms). Fields are on the Form Fields tab, the address mail goes to on
+  the Recipients tab, the button text and thank-you message on the Configuration tab.
+
+## Contact form
+
+`app/seed/contact-form.yml` holds the WordPress form as it was (Contact Form 7, read from the 2026-11-30
+backup): Your Name (required), Your Email (required), Subject and Your Message, the button "Send", the message
+"Thank you for your message. It has been sent.", and mail to coaches@lynxtriathlon.ca with the subject
+`LYNX Triathlon "<their subject>"` and replies going to the visitor. Only the name and email are required, as
+before. After the Contact Us page exists:
+
+```bash
+ddev exec vendor/bin/sake tasks:seed-contact-form --publish
+```
+
+It adds fields only to a form with none, a recipient only when there is none, and the two page settings only
+while they hold userforms' defaults, so a re-run never undoes an editor's change. Without `--publish` it writes
+drafts.
+
+- The form shows nothing until reCAPTCHA keys are in `.env` (see "At launch"): the spam check refuses to render
+  without them, and the page errors.
+- Mail is sent from `website@mg.lynxtriathlon.ca`, which needs that Mailgun sending domain and its DNS records
+  at Cloudflare before the first real message.
+- `App\Extensions\PlainTextEmailSubjectExtension` keeps the subject line plain text: userforms HTML-escapes
+  merge fields, so without it "Mary's" arrived as "Mary&#039;s".
+- Locally every message lands in Mailpit (`ddev mailpit`). PHPUnit `ContactFormTest` submits the form (without
+  the reCAPTCHA field) and checks the email.
 
 ## Fonts
 
@@ -194,7 +221,8 @@ site name. Then open `/admin/?flush=1` in a browser as an admin before probing a
 - Add the `Sitemap:` line to `public/robots.txt`, as one absolute URL on the canonical host (the apex,
   no www).
 - `/sitemap.xml` must answer 200 with no `x-robots-tag` header, and its child sitemaps with no redirect.
-- Contact page > Recipients holds at least one address, and one real test submission has arrived.
+- Contact page > Recipients holds coaches@lynxtriathlon.ca, and one real test submission has arrived there
+  (staging sends every message to `SS_SEND_ALL_EMAILS_TO` instead, so this test happens on production).
 - reCAPTCHA keys in `.env` are a matched pair registered for the apex, www and staging hosts.
 
 ## Gates

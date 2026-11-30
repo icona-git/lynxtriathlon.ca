@@ -64,7 +64,7 @@ class SeedDevPagesTask extends BuildTask
         ['partners', Page::class, 'Partners', 'partners', null, 7, []],
         ['race-listings', RaceListPage::class, 'Race Listings', 'race-listings', null, 8,
             ['Content' => '<p>At LYNX we celebrate all athletes in the events they choose. Our aim is to cheer, support and volunteer within our community.</p>']],
-        ['contact-us', ContactPage::class, 'Contact Us', 'contact-us', null, 9, ['Content' => '<p>Placeholder. The contact form is built in a later step.</p>']],
+        ['contact-us', ContactPage::class, 'Contact Us', 'contact-us', null, 9, ['Content' => '<p>Placeholder. The form below comes from tasks:seed-contact-form.</p>']],
     ];
 
     /** [heading, text, button text, target page key] as the theme's Customizer held them on 2026-11-30. */

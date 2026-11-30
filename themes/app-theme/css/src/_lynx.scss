@@ -46,6 +46,64 @@
 	margin: 25px 0;
 }
 
+// Contact form (userforms). On WordPress this was a Contact Form 7 form styled by the theme: each field in a
+// paragraph (24px apart), its label as plain text above it, full-width inputs (".wpcf7 input", padding 8px 4px) and
+// the theme's red button. Messages used Contact Form 7's own colours: red text under a field, and a bordered box
+// for the form-wide message. These give the userforms markup the same. form.userform outranks userforms.css,
+// which loads after this stylesheet.
+form.userform {
+	.field {
+		margin: 0 0 24px;
+	}
+	.form-step {
+		margin: 0;
+	}
+	label.left {
+		display: block;
+		float: none;
+		width: auto;
+		font-weight: normal;
+	}
+	.middleColumn {
+		float: none;
+		width: auto;
+		margin: 0;
+	}
+	.middleColumn input.text,
+	.middleColumn textarea {
+		width: 100%;
+		padding: 8px 4px;
+	}
+	// A field's message ("The field is required."), shown by the browser check or after a refused post.
+	span.error,
+	.field .message {
+		display: block;
+		color: #dc3232;
+		font-size: 1em;
+		font-weight: normal;
+	}
+	// The form-wide message: a refused submission comes back with it at the top (UserFormRefusalExtension).
+	> .message.bad,
+	> .message.error,
+	> .message.validation {
+		margin: 0 0 24px;
+		padding: 0.2em 1em;
+		border: 2px solid #dc3232;
+	}
+	// reCAPTCHA v3 is invisible: its label ("Spam protection") names nothing a visitor can see or use. The
+	// no-JavaScript notice inside the field still shows.
+	.field.nocaptcha {
+		margin-bottom: 0;
+		> label {
+			display: none;
+		}
+	}
+	.Actions {
+		margin: 0 0 24px;
+		padding: 0;
+	}
+}
+
 // The menu button is an <h3> acting as a button: show keyboard focus on it.
 .menu-toggle:focus-visible {
 	outline: 2px solid #dd3333;
