@@ -9,7 +9,7 @@
 
 					<%-- The schedule, laid out as the WordPress page was typed: a year heading, a red month
 					     heading, one paragraph per race, a rule after each month. Past races are not in
-					     $RaceSchedule. --%>
+					     $RaceSchedule. $ClosingContent is the sentence the old page ended with. --%>
 					<% loop $RaceSchedule %>
 					<h2 class="race-year">$Year Race Schedule</h2>
 					<% loop $Months %>
@@ -26,6 +26,8 @@
 					<hr>
 					<% end_loop %>
 					<% end_loop %>
+
+					$ClosingContent
 
 					$ElementalArea
 				</div>

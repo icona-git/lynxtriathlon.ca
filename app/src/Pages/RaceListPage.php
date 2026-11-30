@@ -8,6 +8,7 @@ use DateTimeZone;
 use Override;
 use Page;
 use SilverStripe\Forms\GridField\GridField;
+use SilverStripe\Forms\HTMLEditor\HTMLEditorField;
 use SilverStripe\Forms\GridField\GridFieldConfig_RecordEditor;
 use SilverStripe\Forms\GridField\GridFieldPaginator;
 use SilverStripe\Model\ArrayData;
@@ -30,6 +31,11 @@ class RaceListPage extends Page
 
     /** "Today" for hiding past races is the club's date, not the server's (a UTC server is ahead by evening). */
     private static $timezone = 'America/Edmonton';
+
+    private static $db = [
+        // The sentence the WordPress page ended with, under the last race ("If you notice a race missing ...").
+        'ClosingContent' => 'HTMLText',
+    ];
 
     private static $has_many = [
         'Races' => Race::class,
@@ -58,6 +64,10 @@ class RaceListPage extends Page
             . 'itself and stops showing a race the day after its last day. A saved race is on the site at once: '
             . 'there is no publish step for races.');
         $fields->addFieldToTab('Root.Races', $grid);
+
+        $fields->addFieldToTab('Root.Main', HTMLEditorField::create('ClosingContent', 'Text after the list')
+            ->setRows(4)
+            ->setDescription('Shown under the last race.'), 'Metadata');
 
         return $fields;
     }
