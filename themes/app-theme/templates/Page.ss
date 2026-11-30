@@ -14,15 +14,14 @@
     <%-- Schema markup if present --%>
     <% if $SchemaJson %><script type="application/ld+json">$SchemaJson</script><% end_if %>
 </head>
-<body class="$ClassName.ShortName">
-
-    <a class="sr-only sr-only--focusable" href="#main-content">Skip to main content</a>
-
-    <div class="site-max">
-    $Layout
-    </div>
-
-<%-- The mobile menu is included once, by App\Includes\Header, beside its toggle button. --%>
+<%-- The page shell is the old WordPress theme's (i-max): #page holds the utility bar, the header, the
+     slider or title bar, #main and the footer, and the vendored stylesheet keys on the body classes. --%>
+<body class="$BodyClasses">
+<div id="page" class="hfeed site">
+<% include App\Includes\Header %>
+$Layout
+<% include App\Includes\Footer %>
+</div>
 
 <% if $HasPerm('CMS_ACCESS') %>$SilverStripeNavigator<% end_if %>
 </body>

@@ -1,38 +1,32 @@
-<% include App\Includes\Header %>
-
-<% if $HeroImageOrDefault %>
-<style type="text/css">
-    @media only screen and (min-width: 320px) {
-    <% if $HeroImageMobile %>
-        #hero .hero__media { background-image: url('{$HeroImageMobile.URL}'); }
-    <% else %>
-        #hero .hero__media { background-image: url('{$HeroImageFill(600,800).URL}'); }
-    <% end_if %>
-    }
-    @media only screen and (min-width: 1024px) {
-        #hero .hero__media { background-image: url('{$HeroImageOrDefault.URL}'); }
-    }
-</style>
+<%-- The banner slider (the old theme's imax_ibanner_slider, "max-19" overlay: text bottom left over a dark
+     fade). js/src/imax-slider.js turns the .nx-slider blocks into the carousel; the data attributes are the
+     settings the WordPress site ran with (6 s per slide, full window height less 260px, parallax on). --%>
+<% if $SliderSlides %>
+<div class="ibanner nxs-max19 left">
+	<div id="da-slider" class="da-slider" data-slider-speed="6000" data-slider-height="100" data-slider-reduct="260" data-slider-parallax="1">
+		<% loop $SliderSlides %>
+		<div class="nx-slider">
+			<div class="da-img" style="background-image: url('{$SlideImage.URL}');"></div>
+			<div class="slider-content-wrap"><div class="nx-slider-container">
+				<% if $Title %><h2>$Title</h2><% end_if %>
+				<% if $Text %><p>$Text</p><% end_if %>
+				<% if $Link.exists %><a href="$Link.URL" class="da-link"<% if $Link.OpenInNew %> target="_blank" rel="noopener noreferrer"<% end_if %>>$Link.Title</a><% end_if %>
+			</div></div>
+		</div>
+		<% end_loop %>
+	</div>
+</div>
 <% end_if %>
 
-<section id="hero" class="hero hero--home">
-    <div class="hero__media hero-focus--{$HeroFocusPosition}"></div>
-    <div class="hero__inner wrap">
-
-        <% if $HeroLabel %>
-        <p class="hero__label">$HeroLabel</p>
-        <% else_if $Parent %>
-        <p class="hero__label">$Parent.MenuTitle</p>
-        <% end_if %>
-        <h1 class="hero__title"><% if $HeroTitle %>$HeroTitle<% else %>$Title<% end_if %></h1>
-        <div class="hero__content typography">$HeroContent</div>
-        
-    </div>
-</section>
-
-<main id="main-content" tabindex="-1">
-    $ElementalArea
-</main>
-
-<% include App\Includes\BookingBanner %>
-<% include App\Includes\Footer %>
+<div id="main" class="site-main">
+	<div id="primary" class="content-area nosidebar">
+		<div id="content" class="site-content" role="main" tabindex="-1">
+			<article class="page type-page hentry">
+				<div class="entry-content">
+					$Content
+					$ElementalArea
+				</div>
+			</article>
+		</div>
+	</div>
+</div>

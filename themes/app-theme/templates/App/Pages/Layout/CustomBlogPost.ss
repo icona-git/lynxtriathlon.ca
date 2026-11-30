@@ -1,102 +1,39 @@
-<% include App\Includes\Header %>
+<% include App\Includes\TitleBar %>
 
-<%-- ── Article body ────────────────────────────────────────────────────────── --%>
-<main id="main-content" tabindex="-1">
-  <article class="post-article wrap">
-    <div class="post-article__inner">
+<div id="main" class="site-main">
+	<div id="primary" class="content-area">
+		<div id="content" class="site-content" role="main" tabindex="-1">
 
-      <div class="post-article__body">
+			<article class="post type-post status-publish format-standard hentry">
+				<div class="meta-img">
+				<% if $FeaturedImage.exists %>
+					<div class="entry-thumbnail">
+						<a href="$FeaturedImage.URL" title="$Title.ATT" class="tx-colorbox"><img src="$FeaturedImage.Fill(1200,480).URL" width="1200" height="480" alt="$FeaturedImage.Title.ATT" class="attachment-imax-single-thumb size-imax-single-thumb wp-post-image"></a>
+					</div>
+				<% end_if %>
+				</div>
 
-        $Breadcrumbs
+				<div class="post-mainpart">
+					<header class="entry-header">
+						<% include App\Includes\PostMeta %>
+					</header>
 
-        <div class="post-article__head">
-          <p class="post-article__meta">
-            <time datetime="$PublishDate.Format('yyyy-MM-dd')">$PublishDate.Format('MMM d, y')</time>
-            <% if $Categories %>
-            <span class="post-hero__cats">
-              <% loop $Categories %><a href="$Link">$Title</a><% if not $Last %>, <% end_if %><% end_loop %>
-            </span>
-            <% end_if %>
-          </p>
-          <h1 class="post-article__title">$Title</h1>
-        </div>
+					<div class="entry-content">
+						$Content
+					</div>
+				</div>
+			</article>
 
-        <div class="typography">
-          <% if $FeaturedImage %>
-          <div class="post-article__img">
-            <img src="$FeaturedImage.Fill(600,600).URL" alt="$Title" loading="eager">
-          </div>
-          <% end_if %>
+			<% if $PreviousPost || $NextPost %>
+			<nav class="navigation post-navigation" role="navigation" aria-label="Posts">
+				<h2 class="screen-reader-text">Post navigation</h2>
+				<div class="nav-links">
+					<% if $PreviousPost %><a href="$PreviousPost.Link" rel="prev"><span class="meta-nav">&larr;</span> $PreviousPost.Title</a><% end_if %>
+					<% if $NextPost %><a href="$NextPost.Link" rel="next">$NextPost.Title <span class="meta-nav">&rarr;</span></a><% end_if %>
+				</div>
+			</nav>
+			<% end_if %>
 
-          $Content
-
-          <% if $DownloadableFile %>
-          <p><a href="$DownloadableFile.URL" target="_blank">Download File</a></p>
-          <% end_if %>
-
-          <% if $ExternalLink %>
-          <% with $ExternalLink %>
-          <p><a href="$URL"<% if $OpenInNew %> target="_blank" rel="noopener noreferrer"<% end_if %>>$Title</a></p>
-          <% end_with %>
-          <% end_if %>
-        </div>
-
-        <% if $Tags %>
-        <div class="post-tags">
-          <% loop $Tags %><a href="$Link" class="post-tag">$Title</a><% end_loop %>
-        </div>
-        <% end_if %>
-
-        <% if $Parent.Disclaimer %>
-        <div class="post-disclaimer">
-          <strong>Disclaimer</strong> $Parent.Disclaimer
-        </div>
-        <% end_if %>
-      </div>
-
-      <%-- ── Sidebar ──────────────────────────────────────────────────── --%>
-      <% if $Parent.Categories %>
-      <aside class="blog-sidebar">
-        <div class="blog-sidebar__head">
-          <p>Categories</p>
-        </div>
-        <ul class="blog-sidebar__categories">
-          <li><a href="$Parent.Link">All Articles</a></li>
-          <% loop $Parent.Categories %>
-          <li><a href="$Link">$Title</a></li>
-          <% end_loop %>
-        </ul>
-      </aside>
-      <% end_if %>
-    </div>
-    <%-- Prev / next post navigation --%>
-        <% if $PreviousPost || $NextPost %>
-        <nav class="post-nav" aria-label="Post navigation">
-          <div class="post-nav__prev">
-            <% if $PreviousPost %>
-            <% with $PreviousPost %>
-            <a href="$Link">
-              <span class="post-nav__label">&larr; Previous Article</span>
-              <span class="post-nav__title">$Title</span>
-            </a>
-            <% end_with %>
-            <% end_if %>
-          </div>
-          <div class="post-nav__next">
-            <% if $NextPost %>
-            <% with $NextPost %>
-            <a href="$Link">
-              <span class="post-nav__label">Next Article &rarr;</span>
-              <span class="post-nav__title">$Title</span>
-            </a>
-            <% end_with %>
-            <% end_if %>
-          </div>
-        </nav>
-        <% end_if %>
-  </article>
-
-  $ElementalArea
-</main>
-<% include App\Includes\BookingBanner %>
-<% include App\Includes\Footer %>
+		</div>
+	</div>
+</div>

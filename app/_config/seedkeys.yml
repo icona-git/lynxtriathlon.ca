@@ -14,3 +14,11 @@ App\Models\Bucket:
 SilverStripe\CMS\Model\SiteTree:
   extensions:
     - App\Extensions\SeedKeyExtension
+# Home page slides and races too: the WordPress import creates the four slides and every race, and must
+# find the ones it made on a re-run.
+App\Models\HomeSlide:
+  extensions:
+    - App\Extensions\SeedKeyExtension
+App\Models\Race:
+  extensions:
+    - App\Extensions\SeedKeyExtension

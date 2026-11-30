@@ -1,0 +1,62 @@
+// What the WordPress theme i-max 1.6.2 printed into every page's <head> from its Customizer settings
+// (inc/imax-custom-style.php), with the values lynxtriathlon.ca had on 2026-11-30: primary colour #dd3333
+// (the theme default, never changed), headings in Open Sans, body text at 16px. Generated from that file:
+// change the colour here, not rule by rule.
+$primary: #dd3333 !default;
+
+body { font-size: 16px; }
+h1, h2, h3, h4, h5, h6, .comment-reply-title, .widget .widget-title, .entry-header h1.entry-title { font-family: "Open Sans", Helvetica, Arial, sans-serif; }
+
+.themecolor {color: #{$primary};}
+.themebgcolor {background-color: #{$primary};}
+.themebordercolor {border-color: #{$primary};}
+.tx-slider .owl-pagination .owl-page > span { border-color: #{$primary}; }
+.tx-slider .owl-pagination .owl-page.active > span { background-color: #{$primary}; }
+.tx-slider .owl-controls .owl-buttons .owl-next, .tx-slider .owl-controls .owl-buttons .owl-prev { background-color: #{$primary}; }
+a,a:visited,.blog-columns .comments-link a:hover, .utilitybar.colored-bg .socialicons ul.social li a:hover .socico {color: #{$primary};}
+input:focus,textarea:focus,.site-footer .widget-area .widget .wpcf7 .wpcf7-submit {border: 1px solid #{$primary};}
+button,input[type="submit"],input[type="button"],input[type="reset"],.tx-service.curved .tx-service-icon span,.tx-service.square .tx-service-icon span {background-color: #{$primary};}
+.nav-container .sub-menu,.nav-container .children {border-top: 2px solid #{$primary};}
+.ibanner,.da-dots span.da-dots-current,.tx-cta a.cta-button, .utilitybar.colored-bg {background-color: #{$primary};}
+#ft-post .entry-thumbnail:hover > .comments-link,.tx-folio-img .folio-links .folio-linkico,.tx-folio-img .folio-links .folio-zoomico {background-color: #{$primary};}
+.entry-header h1.entry-title a:hover,.entry-header > .entry-meta a:hover {color: #{$primary};}
+.featured-area div.entry-summary > p > a.moretag:hover {background-color: #{$primary};}
+.site-content div.entry-thumbnail .stickyonimg,.site-content div.entry-thumbnail .dateonimg,.site-content div.entry-nothumb .stickyonimg,.site-content div.entry-nothumb .dateonimg {background-color: #{$primary};}
+.entry-meta a,.entry-content a,.comment-content a,.entry-content a:visited {color: #{$primary};}
+.format-status .entry-content .page-links a,.format-gallery .entry-content .page-links a,.format-chat .entry-content .page-links a,.format-quote .entry-content .page-links a,.page-links a {background: #{$primary};border: 1px solid #{$primary};color: #ffffff;}
+.format-gallery .entry-content .page-links a:hover,.format-audio .entry-content .page-links a:hover,.format-status .entry-content .page-links a:hover,.format-video .entry-content .page-links a:hover,.format-chat .entry-content .page-links a:hover,.format-quote .entry-content .page-links a:hover,.page-links a:hover {color: #{$primary};}
+.iheader.front, .vslider_button {background-color: #{$primary};}
+.navigation a,.tx-post-row .tx-folio-title a:hover,.tx-blog .tx-blog-item h3.tx-post-title a:hover {color: #{$primary};}
+.paging-navigation div.navigation > ul > li a:hover,.paging-navigation div.navigation > ul > li.active > a {color: #{$primary}; border-color: #{$primary};}
+.comment-author .fn,.comment-author .url,.comment-reply-link,.comment-reply-login,.comment-body .reply a,.widget a:hover {color: #{$primary};}
+.widget_calendar a:hover {background-color: #{$primary}; color: #ffffff; }
+.widget_calendar td#next a:hover,.widget_calendar td#prev a:hover {background-color: #{$primary};color: #ffffff;}
+.site-footer div.widget-area .widget a:hover {color: #{$primary};}
+.site-main div.widget-area .widget_calendar a:hover,.site-footer div.widget-area .widget_calendar a:hover {background-color: #{$primary};color: #ffffff;}
+.widget a:visited { color: #373737;}
+.widget a:hover,.entry-header h1.entry-title a:hover,.error404 .page-title:before,.tx-service-icon span i,.tx-post-comm:after {color: #{$primary};}
+.da-dots > span > span,.site-footer .widget-area .widget .wpcf7 .wpcf7-submit, .nx-preloader .nx-ispload {background-color: #{$primary};}
+.iheader,.format-status,.tx-service:hover .tx-service-icon span,.ibanner .da-slider .owl-item .da-link:hover {background-color: #{$primary};}
+.tx-cta {border-left: 6px solid #{$primary};}
+.paging-navigation #posts-nav > span:hover, .paging-navigation #posts-nav > a:hover, .paging-navigation #posts-nav > span.current, .paging-navigation #posts-nav > a.current, .paging-navigation div.navigation > ul > li a:hover, .paging-navigation div.navigation > ul > li > span.current, .paging-navigation div.navigation > ul > li.active > a {border: 1px solid #{$primary};color: #{$primary};}
+.entry-title a { color: #141412;}
+.tx-service-icon span { border: 2px solid #{$primary};}
+.utilitybar.colored-bg { border-bottom-color: #{$primary};}
+.nav-container .current_page_item > a,.nav-container .current_page_ancestor > a,.nav-container .current-menu-item > a,.nav-container .current-menu-ancestor > a,.nav-container li a:hover,.nav-container li:hover > a,.nav-container li a:hover,ul.nav-container ul a:hover,.nav-container ul ul a:hover {background-color: #{$primary}; }
+.tx-service.curved .tx-service-icon span,.tx-service.square .tx-service-icon span {border: 6px solid #e7e7e7; width: 100px; height: 100px;}
+.tx-service.curved .tx-service-icon span i,.tx-service.square .tx-service-icon span i {color: #FFFFFF;}
+.tx-service.curved:hover .tx-service-icon span,.tx-service.square:hover .tx-service-icon span {background-color: #e7e7e7;}
+.tx-service.curved:hover .tx-service-icon span i,.tx-service.square:hover .tx-service-icon span i,.folio-style-gallery.tx-post-row .tx-portfolio-item .tx-folio-title a:hover {color: #{$primary};}
+.site .tx-slider .tx-slide-button a,.ibanner .da-slider .owl-item.active .da-link { background-color: #{$primary}; color: #FFF; }
+.site .tx-slider .tx-slide-button a:hover { background-color: #373737; color: #FFF; }
+.ibanner .da-slider .owl-controls .owl-page span { border-color:#{$primary}; }
+.ibanner .da-slider .owl-controls .owl-page.active span, .ibanner .da-slider .owl-controls.clickable .owl-page:hover span { background-color: #{$primary}; }
+.vslider_button, .vslider_button:visited, .ibanner.nxs-max18 .owl-item .nx-slider .da-img:before { background-color:#{$primary};}
+.ibanner .sldprev, .ibanner .da-slider .owl-prev, .ibanner .sldnext, .ibanner .da-slider .owl-next { background-color: #{$primary}; }
+.colored-drop .nav-container ul ul a, .colored-drop ul.nav-container ul a, .colored-drop ul.nav-container ul, .colored-drop .nav-container ul ul {background-color: #{$primary};}
+.header-iconwrap .header-icons.woocart > a .cart-counts, .woocommerce ul.products li.product .button {background-color:#{$primary};}
+.header-icons.woocart .cartdrop.widget_shopping_cart.nx-animate { border-top-color:#{$primary};}
+.woocommerce ul.products li.product .onsale, .woocommerce span.onsale { background-color: #{$primary}; color: #FFF; }
+.nx-nav-boxedicons .site-header .header-icons > a > span.genericon:before, ul.nav-menu > li.tx-heighlight:before, .woocommerce .nxowoo-box:hover a.button.add_to_cart_button {background-color: #{$primary}}
+.woocommerce .star-rating::before, .woocommerce .star-rating span::before {color: #{$primary}}
+.utilitybar .widget ul.menu > li > ul { background-color: #{$primary}; }

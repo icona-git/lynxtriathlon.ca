@@ -13,6 +13,7 @@ use SilverStripe\Forms\HTMLEditor\HTMLEditorField;
 use SilverStripe\Forms\TextField;
 use SilverStripe\LinkField\Models\Link;
 use SilverStripe\LinkField\Form\LinkField;
+use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\View\Parsers\URLSegmentFilter;
 
 /**
@@ -214,6 +215,61 @@ class CustomBlogPost extends BlogPost
         return $result;
     }
 
+    // --- Display (the i-max theme's post list and single post) -----------------------------------
+
+    /**
+     * The publish time on the club's clock (url_date_timezone), for display. Templates print dates from
+     * this, never from $PublishDate: PublishDate is stored in the server's zone, and on a server running in
+     * UTC a late-evening post would show the next day's date while its address shows the right one.
+     */
+    public function LocalPublishDate(): ?DBDatetime
+    {
+        $timestamp = $this->PublishDate ? $this->dbObject('PublishDate')->getTimestamp() : null;
+        if (!$timestamp) {
+            return null;
+        }
+        $local = (new DateTimeImmutable('@' . $timestamp))->setTimezone(self::urlTimezone());
+        return DBDatetime::create('LocalPublishDate')->setValue($local->format('Y-m-d H:i:s'));
+    }
+
+    /** How many words of a post the old theme showed in a list before "Read More..." (its excerpt_length). */
+    private static $excerpt_words = 32;
+
+    /**
+     * The start of the post as plain text, for lists: the first excerpt_words words, as WordPress's
+     * automatic excerpt cut them. ExcerptTruncated() says whether anything was left out.
+     */
+    public function ExcerptWords(): string
+    {
+        return $this->excerptParts()[0];
+    }
+
+    public function ExcerptTruncated(): bool
+    {
+        return $this->excerptParts()[1];
+    }
+
+    /** @return array{0: string, 1: bool} */
+    private function excerptParts(): array
+    {
+        if ($this->excerptCache !== null) {
+            return $this->excerptCache;
+        }
+        $limit = max(1, (int) static::config()->get('excerpt_words'));
+        $plain = trim((string) preg_replace('/\s+/u', ' ', (string) $this->dbObject('Content')->Plain()));
+        $words = $plain === '' ? [] : explode(' ', $plain);
+        $truncated = count($words) > $limit;
+        return $this->excerptCache = [implode(' ', array_slice($words, 0, $limit)), $truncated];
+    }
+
+    private ?array $excerptCache = null;
+
+    #[Override]
+    protected function bodyTypeClasses(): array
+    {
+        return ['single', 'single-post'];
+    }
+
     public function HeroContent()
     {
         return $this->Parent()->HeroContent;
@@ -227,10 +283,10 @@ class CustomBlogPost extends BlogPost
     {
         return CustomBlogPost::get()
             ->filter([
-                'ParentID' => $this->owner->ParentID,
-                'PublishDate:GreaterThanOrEqual' => $this->owner->PublishDate
+                'ParentID' => $this->ParentID,
+                'PublishDate:GreaterThanOrEqual' => $this->PublishDate
             ])
-            ->exclude(['ID' => $this->owner->ID])->sort(['PublishDate' => 'ASC'])
+            ->exclude(['ID' => $this->ID])->sort(['PublishDate' => 'ASC'])
             ->first();
     }
 
@@ -241,10 +297,10 @@ class CustomBlogPost extends BlogPost
     {
         return CustomBlogPost::get()
             ->filter([
-                'ParentID' => $this->owner->ParentID,
-                'PublishDate:LessThanOrEqual' => $this->owner->PublishDate
+                'ParentID' => $this->ParentID,
+                'PublishDate:LessThanOrEqual' => $this->PublishDate
             ])
-            ->exclude(['ID' => $this->owner->ID])->sort(['PublishDate' => 'DESC'])
+            ->exclude(['ID' => $this->ID])->sort(['PublishDate' => 'DESC'])
             ->first();
     }
 }

@@ -1,0 +1,53 @@
+// Rules this build adds on top of the vendored i-max stylesheet (css/src/imax/). Keep it short: the look
+// comes from the old theme, and every rule here needs a reason.
+
+// The WordPress site's one line of "Additional CSS" (Customizer), as it took effect.
+.ubarinnerwrap a {
+	color: #fff;
+}
+
+// Site title and tagline. The old theme printed them as <h1> and <h2> on every page, on top of each page's
+// own <h1>. Here they are spans (the title is an <h1> only on the home page, which has no title bar), so
+// these give the spans what the heading tags supplied: block display and the heading font.
+.site-header .home-link span.site-title,
+.site-header .home-link span.site-description {
+	display: block;
+	height: auto;
+	padding-top: 0;
+	vertical-align: baseline;
+}
+.site-header .home-link span.site-title {
+	clear: both;
+	font-family: "Open Sans", Helvetica, Arial, sans-serif;
+	padding: 16px 0 0;
+}
+
+// Post titles in lists. The old theme printed every one as an <h1>; a list page now has one <h1> (the
+// title bar) and the posts are <h2>. These repeat the old ".entry-header h1.entry-title" rules for it.
+.entry-header h2.entry-title {
+	font: 500 normal 24px "Open Sans", Helvetica, sans-serif;
+	line-height: 32px;
+	color: #575757;
+}
+.entry-header h2.entry-title a:hover {
+	color: #dd3333;
+	text-decoration: none;
+}
+
+// Race Listings. On the WordPress page the year was a typed <h1> and the month a typed <h2> wrapped in a
+// red <span style>. They are <h2> and <h3> now, at the sizes and colour they had.
+.entry-content h2.race-year {
+	font-size: 48px;
+	margin: 33px 0;
+}
+.entry-content h3.race-month {
+	color: #ff0000;
+	font-size: 30px;
+	margin: 25px 0;
+}
+
+// The menu button is an <h3> acting as a button: show keyboard focus on it.
+.menu-toggle:focus-visible {
+	outline: 2px solid #dd3333;
+	outline-offset: 2px;
+}

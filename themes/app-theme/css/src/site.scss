@@ -1,11 +1,19 @@
-// Site Stylesheet
-// No Bootstrap. Pure custom CSS.
-// Build: sass css/src/site.scss:css/dist/site.css
+// Site stylesheet for lynxtriathlon.ca.
+//
+// The site keeps the look of the WordPress site it replaces, so the stylesheet IS that site's theme: i-max
+// 1.6.2 (TemplatesNext, GPL v2 or later), vendored unchanged in css/src/imax/ from the 2026-11-30 backup,
+// in the order WordPress loaded it. The templates print the markup and class names that theme printed.
+// Anything this build adds or adjusts goes in _lynx.scss, last, never into the vendored files.
+//
+// The starter's own partials (_tokens, _layout, _components, _blocks, _pages ...) are ICONA's law-firm look
+// and are not part of this build. They are still in css/src for reference.
+//
+// Build: npm run build (see README).
 
-@import 'tokens';           // CSS custom properties + SCSS breakpoint variables
-@import 'reset';            // Minimal modern reset
-@import 'typography';       // .typography content scope
-@import 'layout';           // .wrap, .section, .split, display utilities
-@import 'components';       // Header, footer, hero, nav, mobile menu, forms, etc.
-@import 'blocks';           // Elemental block styles
-@import 'pages';            // Blog, person, contact page-specific styles
+@import 'imax/genericons';  // icon font: social icons, search, arrows, back-to-top
+@import 'imax/animate';     // the two animate.css classes the old site used
+@import 'imax/sidr';        // slide-in menu on small screens
+@import 'imax/owl';         // home page slider
+@import 'imax/style';       // the theme stylesheet
+@import 'imax/custom';      // what the theme printed inline from its Customizer settings
+@import 'lynx';             // this build's own rules

@@ -51,7 +51,10 @@ while [ "$start" -lt 5000 ]; do
   if [ "$start" -eq 0 ]; then url="$BASE/blog/"; else url="$BASE/blog/?start=$start"; fi
   code=$(curl -s --max-redirs 0 -o "$WORK/body" -w '%{http_code}' "$url")
   [ "$code" = 200 ] || { fail "blog index $url answered $code"; break; }
-  dated_hrefs "$WORK/body" | sort -u > "$WORK/page"
+  # Only the list itself: the footer's "Recent Posts" links are on every page, including one past the end.
+  sed -n '/<div id="content"/,/<footer id="colophon"/p' "$WORK/body" > "$WORK/main"
+  [ -s "$WORK/main" ] || { fail "blog index $url has no #content block (template changed?)"; break; }
+  dated_hrefs "$WORK/main" | sort -u > "$WORK/page"
   [ -s "$WORK/page" ] || break
   cat "$WORK/page" >> "$WORK/index"
   start=$((start + 10))

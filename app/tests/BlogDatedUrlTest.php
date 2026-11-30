@@ -213,7 +213,8 @@ class BlogDatedUrlTest extends FunctionalTest
         for ($start = 0, $guard = 0; $guard < 100; $start += 10, $guard++) {
             $response = $this->get('/blog/' . ($start ? "?start={$start}" : ''));
             $this->assertSame(200, $response->getStatusCode());
-            preg_match_all('#<h2 class="blog-post-item__title"><a href="([^"]+)"#', (string) $response->getBody(), $m);
+            // The post titles of the list (themes/app-theme/templates/App/Includes/PostListItem.ss).
+            preg_match_all('#<h2 class="entry-title"><a href="([^"]+)" rel="bookmark"#', (string) $response->getBody(), $m);
             if (!$m[1]) {
                 break;
             }

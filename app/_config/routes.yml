@@ -7,3 +7,14 @@ Name: app-dated-post-routes
 SilverStripe\Core\Injector\Injector:
   SilverStripe\CMS\Controllers\ModelAsController:
     class: App\Control\DatedPostModelAsController
+
+---
+Name: app-search-route
+After:
+  - '#rootroutes'
+  - '#coreroutes'
+---
+# Site search, /search/?s=term. See app/src/Control/SearchController.php.
+SilverStripe\Control\Director:
+  rules:
+    'search': App\Control\SearchController
