@@ -668,7 +668,7 @@ class ImportWordPressTask extends BuildTask
             $n++;
         }
         if ($n) {
-            $this->note('home page slides have no photos yet: the slider shows none until the media import (step 6) adds them');
+            $this->note('home page slides have no photos yet: the slider shows none until tasks:import-wordpress-media adds them');
         }
         return $n;
     }
@@ -717,8 +717,11 @@ class ImportWordPressTask extends BuildTask
         $this->notes[$note] = ($this->notes[$note] ?? 0) + 1;
     }
 
-    /** Draft stage, with the blog's "published before now" filter off so drafts are found (as the seeds do). */
-    private static function inDraft(callable $work): mixed
+    /**
+     * Draft stage, with the blog's "published before now" filter off so drafts are found (as the seeds do).
+     * Public for the media import (ImportWordPressMediaTask), which follows the same rules.
+     */
+    public static function inDraft(callable $work): mixed
     {
         $secured = Versioned::get_draft_site_secured();
         try {
