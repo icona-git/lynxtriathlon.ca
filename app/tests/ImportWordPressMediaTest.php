@@ -61,12 +61,11 @@ class ImportWordPressMediaTest extends SapphireTest
         $result = $task->importInDraft($this->dump, $this->uploads, false, true);
         $notes = implode("\n", array_keys($task->getNotes()));
 
-        // The library: the served file of each attachment, in Uploads/<year>/<month>/, published.
+        // The library: the served file of each attachment, in Uploads/<year>/<month>/.
         $swim = $this->file('wp-attachment-7');
         $this->assertInstanceOf(Image::class, $swim);
         $this->assertSame('Uploads/2019/07/swim.jpg', $swim->getFilename());
         $this->assertSame('swim', $swim->Title);
-        $this->assertTrue($swim->isPublished());
         $this->assertSame('Uploads/2024/02/IMG_1016.jpg', $this->file('wp-attachment-18')->getFilename());
         $this->assertNull($this->file('wp-attachment-16'), 'an old HEIC upload shares the JPEG uploaded beside it, keyed to the JPEG\'s attachment');
         $this->assertStringContainsString('attachment 16 uses the same file as wp-attachment-18 (2024/02/IMG_1016.jpg); imported once', $notes);
@@ -84,8 +83,6 @@ class ImportWordPressMediaTest extends SapphireTest
             . $swim->ID . '" width="300" height="225" class="alignright size-medium wp-image-7" alt="Swim start"]</a>', $content);
         $badge = $this->file('wp-attachment-9');
         $this->assertSame('Uploads/2025/04/Screenshot-2025-04-01-at-12.30.22PM.png', $badge->getFilename(), 'the name SilverStripe allows');
-        $this->assertSame([], glob(TestAssetStore::base_path() . '/.protected/Uploads/*/*/*/*') ?: [],
-            'published files leave no copy behind in the protected store (the badge\'s name once did)');
         $this->assertStringContainsString('id="' . $badge->ID . '" width="175" height="248" class="alignnone size-medium wp-image-9"', $content,
             'the Swim Smooth badge: its original, at the size the page showed it');
         $this->assertStringContainsString('href="[file_link,id=' . $this->file('wp-attachment-12')->ID . ']"', $content, 'a PDF link');
@@ -115,6 +112,30 @@ class ImportWordPressMediaTest extends SapphireTest
         $this->assertSame($this->file('wp-attachment-15')->ID, (int) $slide(2, Versioned::LIVE)->ImageID);
         $this->assertSame(0, (int) $slide(1, Versioned::DRAFT)->ImageID);
         $this->assertStringContainsString('slide 1: its photo', $notes);
+
+        // Published: the files published pages, posts and slides use (swim is in a draft too). Unpublished: a PDF
+        // only the draft uses, and the edited photo's own file, which nothing shows.
+        foreach (['wp-attachment-7', 'wp-attachment-9', 'wp-attachment-12', 'wp-attachment-13', 'wp-attachment-15', 'wp-attachment-18'] as $key) {
+            $this->assertTrue($this->file($key)->isPublished(), "{$key} is used by a published page, post or slide");
+        }
+        $this->assertTrue($original->isPublished());
+        $this->assertFalse($this->file('wp-attachment-19')->isPublished(), 'a file only a draft uses stays unpublished');
+        $this->assertFalse($this->file('wp-attachment-14')->isPublished(), 'a file nothing uses stays unpublished');
+        $this->assertStringContainsString('7 of the 9 files are published, 2 unpublished', $result);
+        $protected = array_map('basename', glob(TestAssetStore::base_path() . '/.protected/Uploads/*/*/*/*') ?: []);
+        sort($protected);
+        $this->assertSame(['IMG_2888-e1781807725800.jpeg', 'workout.pdf'], $protected,
+            'only the unpublished files are in the protected store: published ones leave no copy behind (the badge\'s name once did)');
+
+        // Publishing the draft later publishes the files it uses.
+        $post(502, Versioned::DRAFT)->publishRecursive();
+        $this->assertTrue($this->file('wp-attachment-19')->isPublished());
+
+        // --update replaces a published file's contents and publishes the new version.
+        imagejpeg($this->image(800, 600, [0, 0, 255]), $this->uploads . '/2019/07/swim.jpg');
+        ImportWordPressMediaTask::create()->importInDraft($this->dump, $this->uploads, true, true);
+        $this->assertSame(sha1_file($this->uploads . '/2019/07/swim.jpg'),
+            Versioned::get_by_stage(File::class, Versioned::LIVE)->filter('SeedKey', 'wp-attachment-7')->first()->getHash());
     }
 
     public function testAReRunSkipsAndUpdateReplacesChangedFiles(): void
@@ -192,6 +213,8 @@ class ImportWordPressMediaTest extends SapphireTest
         imagepng($this->image(446, 632, [0, 120, 0]), $this->uploads . '/2025/04/' . self::BADGE . '.png');
         @mkdir($this->uploads . '/2025/12', 0777, true);
         file_put_contents($this->uploads . '/2025/12/plan.pdf', "%PDF-1.4\n%%EOF\n");
+        @mkdir($this->uploads . '/2019/01', 0777, true);
+        file_put_contents($this->uploads . '/2019/01/workout.pdf', "%PDF-1.4\n% workout\n%%EOF\n");
         file_put_contents($this->uploads . '/2024/02/IMG_1016.heic', 'not really a heic');
         @mkdir($this->uploads . '/2026/08', 0777, true);
         $zip = fopen($this->uploads . '/2026/08/volunteer.zip', 'w');
@@ -223,10 +246,12 @@ class ImportWordPressMediaTest extends SapphireTest
                 $post(104, 'page', 'publish', 'blog', 'Blog', '', 0, 3),
                 $post(500, 'post', 'publish', 'first-post', 'First Post',
                     "<img class=\"aligncenter wp-image-14\" src=\"{$up}2026/06/IMG_2888-1024x734.jpeg\" alt=\"\" width=\"442\" height=\"317\" />"),
-                $post(502, 'post', 'draft', 'draft-post', 'Draft Post', "<img src=\"{$up}2019/07/swim-300x225.jpg\" alt=\"\" width=\"300\" height=\"225\" />",
+                $post(502, 'post', 'draft', 'draft-post', 'Draft Post', "<img src=\"{$up}2019/07/swim-300x225.jpg\" alt=\"\" width=\"300\" height=\"225\" />"
+                    . "\n\n<a href=\"{$up}2019/01/workout.pdf\">Workout</a>",
                     0, 0, '2026-01-10 09:00:00', '0000-00-00 00:00:00'),
                 $attachment(7, 'swim'), $attachment(9, 'badge'), $attachment(12, 'plan'), $attachment(13, 'featured'),
                 $attachment(14, 'IMG_2888'), $attachment(15, 'IMG_0358'), $attachment(16, 'IMG_1016'), $attachment(17, 'volunteer'), $attachment(18, 'IMG_1016 JPEG'),
+                $attachment(19, 'workout'),
             ]],
             'wp_postmeta' => [['meta_id', 'post_id', 'meta_key', 'meta_value'], [
                 [1, 119, '_wp_page_template', 'page_full-width.php'],
@@ -251,6 +276,7 @@ class ImportWordPressMediaTest extends SapphireTest
                 [15, 500, '_thumbnail_id', '13'],
                 [16, 7, '_wp_attachment_image_alt', 'never printed'],
                 [17, 18, '_wp_attached_file', '2024/02/IMG_1016.jpg'],
+                [18, 19, '_wp_attached_file', '2019/01/workout.pdf'],
             ]],
             'wp_options' => [['option_id', 'option_name', 'option_value', 'autoload'], [
                 [1, 'blogname', 'LYNX TRIATHLON', 'yes'],
