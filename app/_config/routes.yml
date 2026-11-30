@@ -1,0 +1,9 @@
+---
+Name: app-dated-post-routes
+---
+# Blog posts answer at their WordPress address, /YYYY/MM/DD/slug/ (ICONA ruling, 2026-11-30: no redirects).
+# The framework's catch-all page rule creates its controller through the Injector, so swapping the class
+# here extends that one rule and adds no new route. See app/src/Control/DatedPostModelAsController.php.
+SilverStripe\Core\Injector\Injector:
+  SilverStripe\CMS\Controllers\ModelAsController:
+    class: App\Control\DatedPostModelAsController

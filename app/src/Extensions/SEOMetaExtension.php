@@ -147,6 +147,10 @@ class SEOMetaExtension extends Extension
         }
 
         $target = ($relative !== null && $relative !== '') ? $relative : $owner->Link();
+        // A blog post has exactly one address, its dated WordPress one (CustomBlogPost::RelativeLink()).
+        if ($owner instanceof CustomBlogPost) {
+            $target = $owner->Link();
+        }
         $url = Director::absoluteURL($target);
         $url = explode('?', $url, 2)[0];
 

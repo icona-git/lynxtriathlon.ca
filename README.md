@@ -53,6 +53,42 @@ locally) at http://lynxtriathlon.ddev.site:8025. `tasks:my-task` registers the b
 rows) and creates the 404 and 500 error pages; it is safe to re-run. DDEV is registered at this real
 `site.nosync` path, never through the `site` link beside it (DDEV's file sync cannot follow a link).
 
+## Blog addresses
+
+Posts answer at their WordPress address, `/YYYY/MM/DD/slug/`, served directly with no redirect, and `$Link`
+prints that address everywhere (blog index, sitemap, RSS, canonical tag). The date is the publish date in
+America/Edmonton, the WordPress site's timezone. How it works:
+
+- `CustomBlogPost::RelativeLink()` builds the dated address.
+- `App\Control\DatedPostModelAsController` replaces the CMS's catch-all page router (`app/_config/routes.yml`).
+  It acts only on a first segment that is a four-digit year with no top-level page of that name, so `/admin`,
+  `/sitemap.xml` and real pages are untouched. A wrong date or slug answers 404.
+- `/blog/slug/`, the blog module's own form, answers a 301 to the dated address.
+- A WordPress slug a URL segment cannot hold (one post has a percent-encoded emoji) is kept in `LegacySlug`;
+  the importer sets it with `CustomBlogPost::applyWordPressSlug()` and writes `PublishDate` from
+  `post_date_gmt` converted to the PHP default timezone.
+
+Until the WordPress import exists, a dev-only seed creates the 162 published posts as placeholders (keyed
+`dev-seed-`, from `app/tests/fixtures/wp-published-posts-2026-11-30.csv`), and `--remove` takes them out again:
+
+```bash
+cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
+ddev exec vendor/bin/sake tasks:seed-dev-blog-posts
+```
+
+Two checks, both re-runnable. The walk requests every post address in the URL inventory over HTTP; the
+PHPUnit suite does the same in a throwaway database, plus the edge cases (timezones, 404s, other routes):
+
+```bash
+cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
+bash scripts/check-blog-urls.sh
+```
+
+```bash
+cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
+ddev exec -- env SS_DATABASE_USERNAME=root SS_DATABASE_PASSWORD=root vendor/bin/phpunit
+```
+
 Theme build (after any change in `css/src` or `js/src`; commit `css/dist` and `js/dist`):
 
 ```bash
