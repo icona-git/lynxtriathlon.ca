@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Run inside DDEV. SapphireTest builds a throwaway database and drops it after; DDEV's "db" user may not
+     create databases, so the local container's root account is passed for the run. The exact command is in
+     README.md, section "Blog addresses". -->
+
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/silverstripe/framework/tests/bootstrap.php"
+         colors="true">
+    <testsuites>
+        <testsuite name="app">
+            <directory>app/tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

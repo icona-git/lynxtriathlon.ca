@@ -9,3 +9,8 @@ DNADesign\Elemental\Models\BaseElement:
 App\Models\Bucket:
   extensions:
     - App\Extensions\SeedKeyExtension
+# Pages too (lynxtriathlon.ca): the WordPress import keys every page and post it creates, and the dev-only
+# post seed (App\Tasks\SeedDevBlogPostsTask) keys its posts "dev-seed-..." so it can remove them again.
+SilverStripe\CMS\Model\SiteTree:
+  extensions:
+    - App\Extensions\SeedKeyExtension

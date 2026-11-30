@@ -22,3 +22,5 @@ debug.log
 /.ddev/mutagen/
 # iCloud conflict copies ("about 2.md") must never be committed
 * 2.*
+# PHPUnit run cache
+.phpunit.result.cache
