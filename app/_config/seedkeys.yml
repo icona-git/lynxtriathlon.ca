@@ -22,3 +22,8 @@ App\Models\HomeSlide:
 App\Models\Race:
   extensions:
     - App\Extensions\SeedKeyExtension
+# Files too: the WordPress media import (App\Tasks\ImportWordPressMediaTask) keys every file it imports
+# ("wp-attachment-<id>", "wp-upload-<hash>") so a re-run finds them instead of importing them again.
+SilverStripe\Assets\File:
+  extensions:
+    - App\Extensions\SeedKeyExtension

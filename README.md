@@ -237,7 +237,7 @@ WP Engine backup (`wp-content/mysql.sql` in the zip in the folder above this rep
   sentence above it are the page content, the closing sentence is "Text after the list".
 - **Contact Us**: the form shortcode becomes `$UserDefinedForm`, so the form sits after the rule as before.
 - Left out on purpose: the Swim Smooth `<script>` on Coach Mary's page (a script in page content is stripped
-  by the editor anyway), slide photos and featured images (step 6).
+  by the editor anyway), slide photos and featured images (the media import, below).
 
 Category and tag archive addresses: the blog module rebuilds a category's URL segment from its name every time
 a post using it is saved, so segments follow names, not WordPress slugs. Only "Strength & Functional Movement"
@@ -272,6 +272,58 @@ bash scripts/check-blog-urls.sh
 
 Checks: PHPUnit `WordPressImportTest`, `RaceListingParserTest`, `WordPressFormattingTest`, then
 `bash scripts/check-blog-urls.sh`.
+
+### The media import
+
+`tasks:import-wordpress-media` (checklist step 6) runs after `tasks:import-wordpress`. It reads the same dump and
+the backup's `wp-content/uploads` folder. On the 2026-11-30 backup: 657 files (730 MB), 448 upload references
+rewritten in 160 pages and posts, the 4 slide photos and 15 featured images.
+
+- **Files**: one per WordPress attachment, in Files > `Uploads/<year>/<month>/`, taken from the file WordPress served
+  as the attachment's full size, never its `-WxH` copies. For a large photo that is WordPress's `-scaled` copy
+  (`2026/08/2.png`, 36 MB, comes in as `2-scaled.png`, 4 MB); for an iPhone HEIC photo, WordPress's JPEG copy; for
+  an old HEIC upload with no copy, the JPEG uploaded beside it; for the one AVIF, its JPEG thumbnail. 643 of the 652
+  keep WordPress's path under `Uploads/`; 9 were renamed (SilverStripe drops the narrow no-break space in three
+  screenshot names and the double underscore in five iPhone names). `2026/08/volunteer.zip` (45 MB, linked from
+  nowhere) is over the 20 MB limit and is not imported. `App\Import\WordPressMedia` holds these rules.
+- **Content**: an image becomes an `[image]` shortcode at the width the page showed it, with the height taken from
+  the picture's own shape (the theme sets `height: auto`). Its classes (`alignleft`, `wp-image-N` and so on), alt
+  and title stay; `srcset`, `sizes` and `aria-describedby` go, because the shortcode allows none of them, and
+  SilverStripe adds `loading="lazy"` itself. Links to files, the full-size links around images and video sources
+  become `[file_link]`. A photo edited in WordPress after a post used it keeps the unedited original the post
+  showed (three posts); a square crop no resize can reproduce keeps WordPress's crop (one 2019 post). A reference
+  to a file the backup does not hold stays as it was, and the task lists it: 6 references to 3 files, all broken on
+  the live site too. `lynxtriathlon.com` addresses are left alone.
+- **Slides and featured images**: each slide gets its photo from the theme settings, each post its WordPress
+  featured image.
+- **Publishing**: with `--publish`, every imported file is published (WordPress served every upload to anyone,
+  whatever page used it), and a page, post or slide this run changed is published again only if it had no
+  unpublished changes before. A draft stays a draft.
+
+Run it locally after the content import. macOS `tar` reads the zip and streams only the uploads (1.8 GB, about ten
+seconds) into the web container's `/tmp`, never into the repo or the Lynx folder. The `-WxH` copies come too: the
+crop and the AVIF stand-in use two of them.
+
+```bash
+cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
+ddev snapshot --name pre-wp-media
+(cd .. && tar -cf - --include 'wp-content/uploads/20*' @site-archive-lynxtriathlon-live-1796060062-DDhftOTVZEF4LdSjCeMc0JY9KsprtqvPXPT8.zip) | ddev exec bash -c 'mkdir -p /tmp/wp-import && tar -xf - -C /tmp/wp-import'
+ddev exec vendor/bin/sake db:build --flush
+ddev exec vendor/bin/sake tasks:import-wordpress-media --dump=/tmp/wp-import/mysql.sql --uploads=/tmp/wp-import/wp-content/uploads --publish
+```
+
+- It refuses to start before the content import has made its pages.
+- A re-run skips every file it made before (keys `wp-attachment-<id>`, `wp-upload-<hash>`) and every slide or post
+  that already has a photo; content holds no old reference once rewritten. `--update` replaces files whose contents
+  differ and sets the slide photos and featured images again: for development only. After
+  `tasks:import-wordpress --update` (which writes the old references back), run this task again.
+- Restoring the snapshot does not remove the files this task wrote to `public/assets`. Before re-running on a
+  restored database, delete `public/assets/Uploads` and `public/assets/.protected/Uploads`, or every file comes in
+  again renamed `-v2`.
+- The dump holds the WordPress user table and plugin settings: the task reads only attachment rows, five
+  attachment meta keys and the theme settings, and prints only file paths and titles.
+
+Checks: PHPUnit `WordPressMediaTest`, `ImportWordPressMediaTest`.
 
 ## First deploy on a server
 
