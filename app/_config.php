@@ -21,7 +21,12 @@ TinyMCEConfig::get('cms')
     ->setButtonsForLine(1, ['styles','|','bold', 'italic','alignleft','aligncenter','alignright','|','removeformat','visualblocks','code' ])
     ->setButtonsForLine(2, ['bullist','numlist','outdent','indent','|','blockquote','hr','|','sslink', 'unlink', 'ssmedia'] )
     ->setOption('importcss_append', true)
-    ->setOption('extended_valid_elements', 'small');
+    // Beyond 'small': what the imported WordPress content uses that the editor would otherwise strip the first
+    // time someone saves an old post: underlines (113 of them), the Vimeo/YouTube players WordPress printed, and
+    // WordPress's [video] markup. Never script.
+    ->setOption('extended_valid_elements', 'small,u[class|style],'
+        . 'iframe[src|width|height|title|frameborder|allow|allowfullscreen|loading|referrerpolicy|class|style],'
+        . 'video[class|id|width|height|preload|controls|poster|style],source[src|type]');
 
 
 ShortcodeParser::get('default')->register('youtube', ['Page', 'YouTubeShortCode']);

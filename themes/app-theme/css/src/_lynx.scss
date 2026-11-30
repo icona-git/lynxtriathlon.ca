@@ -109,3 +109,16 @@ form.userform {
 	outline: 2px solid #dd3333;
 	outline-offset: 2px;
 }
+
+// Imported posts carry WordPress's [video] markup: a .wp-video box with an inline width (604px). WordPress
+// kept it inside small screens with these rules from its own wp-mediaelement.css, which the theme never had.
+.wp-video {
+	max-width: 100%;
+	height: auto;
+}
+
+video.wp-video-shortcode {
+	max-width: 100%;
+	height: auto;
+	display: inline-block;
+}

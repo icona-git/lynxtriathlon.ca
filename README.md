@@ -80,7 +80,7 @@ What differs from the WordPress page, on purpose:
   type, distances, location, organizer and web address. The page sorts races under year and month headings
   and drops a race the day after its last day. Past races stay in the tab, marked "Hidden (past)". "Date as
   shown" overrides the printed date, for wording such as "Every Saturday". A race is live when saved: there
-  is no publish step for races.
+  is no publish step for races. "Text after the list" (Main tab) is the line printed under the last race.
 - **Search** is at `/search/?s=term`, from the box in the header and the one in the footer. It matches the
   title and body of published pages and posts. WordPress's `/?s=term` redirects to it.
 - **Contact Us** is a `ContactPage` (userforms). Fields are on the Form Fields tab, the address mail goes to on
@@ -207,6 +207,71 @@ cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
 ddev exec --dir /var/www/html/themes/app-theme npm ci
 ddev exec --dir /var/www/html/themes/app-theme npm run build
 ```
+
+## The WordPress import
+
+`tasks:import-wordpress` (checklist step 5) builds the content from the WordPress database in the 2026-11-30
+WP Engine backup (`wp-content/mysql.sql` in the zip in the folder above this repo): 21 pages (14 published,
+7 drafts), 178 posts (162 published, 16 drafts), 39 categories, 34 tags, 67 races and the 4 home slides.
+
+- **Pages** keep their address, parent, page order and template (the home page is full width); every one is
+  ticked "Show in Main Menu", because the old menu was the page list. The blog page gets the old banner,
+  "Welcome to the LYNX Triathlon Blog".
+- **Posts** keep their address (slug and date), publish time, author name (the blog's "Author names" field:
+  no CMS accounts are made), categories and tags.
+- **Yoast**: custom SEO titles and meta descriptions go into the SEO tab, rendered as the live pages printed
+  them (the home page's title is its own Yoast title). A page with none uses the site's default title.
+- **Drafts** are imported unpublished and nothing publishes them. A draft post has no publish date: the blog
+  stamps one on the day someone publishes it, as WordPress did.
+- **Content** is stored as WordPress displayed it, not as it stored it: paragraphs, curly quotes and dashes,
+  smileys as emoji, `[caption]` as WordPress's `wp-caption` markup (which the i-max stylesheet styles),
+  `[video]` as a `<video>` player, and the Vimeo/YouTube players WordPress had cached (an address WordPress
+  could not embed stays a plain link, as it showed). `App\Import\WordPressFormatting` is a port of
+  WordPress 7.1.5's own wpautop, wptexturize, shortcode_unautop, convert_smilies and capital_P_dangit (GPL v2
+  or later); it was checked byte for byte against the real functions on all 199 pages and posts.
+- **Links** to the site's own pages and posts become page links (`[sitetree_link]`), so they follow a renamed
+  page; old WordPress slugs resolve to the post they now belong to. Upload files become root-relative
+  `/wp-content/uploads/...` paths: the media import (step 6) maps them to assets. Addresses no page answers
+  (old `/events/...` pages) stay as paths; the task lists them.
+- **Race Listings**: `App\Import\RaceListingParser` reads the hand-typed list into Race records; the photo and
+  sentence above it are the page content, the closing sentence is "Text after the list".
+- **Contact Us**: the form shortcode becomes `$UserDefinedForm`, so the form sits after the rule as before.
+- Left out on purpose: the Swim Smooth `<script>` on Coach Mary's page (a script in page content is stripped
+  by the editor anyway), slide photos and featured images (step 6).
+
+Category and tag archive addresses: the blog module rebuilds a category's URL segment from its name every time
+a post using it is saved, so segments follow names, not WordPress slugs. Only "Strength & Functional Movement"
+differs (`strength-and-functional-movement`, WordPress `strength-functional-movement`). The old `/category/`
+and `/tag/` addresses are redirected by name in step 7.
+
+The editor keeps what this content uses: `app/_config.php` adds `u`, `iframe`, `video` and `source` to
+TinyMCE's allowed elements, so saving an old post does not strip its underlines or players.
+
+Run it locally (the dump goes into the web container's `/tmp`, never into the repo or the Lynx folder; a
+container restart, including `ddev snapshot restore`, empties it):
+
+```bash
+cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
+ddev snapshot --name pre-wp-import
+unzip -p "../site-archive-lynxtriathlon-live-1796060062-DDhftOTVZEF4LdSjCeMc0JY9KsprtqvPXPT8.zip" wp-content/mysql.sql | ddev exec bash -c 'mkdir -p /tmp/wp-import && cat > /tmp/wp-import/mysql.sql'
+ddev exec vendor/bin/sake tasks:seed-dev-pages --remove
+ddev exec vendor/bin/sake tasks:seed-dev-blog-posts --remove
+ddev exec vendor/bin/sake tasks:import-wordpress --dump=/tmp/wp-import/mysql.sql --publish
+ddev exec vendor/bin/sake tasks:seed-contact-form --publish
+bash scripts/check-blog-urls.sh
+```
+
+- It refuses to start while the dev placeholders exist, and when a page it would create already answers at the
+  same address.
+- A re-run skips every record it made before (keys `wp-page-<id>`, `wp-post-<id>`, `wp-slide-<n>`,
+  `wp-race-...`), so it never overwrites an editor's change. `--update` re-imports them from the dump,
+  overwriting: for development only, before anyone edits. To start over, restore the snapshot instead.
+- Without `--publish` everything is written as drafts.
+- The dump holds the WordPress user table and plugin settings: the task keeps only display names and six named
+  options in memory, and prints only titles and addresses.
+
+Checks: PHPUnit `WordPressImportTest`, `RaceListingParserTest`, `WordPressFormattingTest`, then
+`bash scripts/check-blog-urls.sh`.
 
 ## First deploy on a server
 
