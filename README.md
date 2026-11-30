@@ -52,9 +52,9 @@ printed. Rules for working on it:
   back-to-top.
 - The starter's own SCSS partials and the `TopLevelPage`, `PersonPage` and `PracticeAreaPage` templates are
   ICONA's law-firm look. They are not built into `site.css`, and those page types are hidden in the CMS.
-- **Fonts are not in yet.** The old site loaded Open Sans (300, 400, 700 and italics) and Roboto from Google.
-  The backup holds no font files and a build session may not download any, so pages fall back to Helvetica
-  or Arial until the files are added to `themes/app-theme/fonts/` with their `@font-face` rules.
+- **Fonts** are served from the site, not from Google: Open Sans (300, 400, 700 and their italics) and Roboto
+  (300, 400, 700), the set the old site loaded. The woff2 files are in `themes/app-theme/fonts/` and their
+  `@font-face` rules in `css/src/_fonts.scss`. See "Fonts" below before changing either.
 
 What differs from the WordPress page, on purpose:
 
@@ -83,6 +83,22 @@ What differs from the WordPress page, on purpose:
   is no publish step for races.
 - **Search** is at `/search/?s=term`, from the box in the header and the one in the footer. It matches the
   title and body of published pages and posts. WordPress's `/?s=term` redirects to it.
+
+## Fonts
+
+The font files come from two npm packages, `@fontsource/open-sans` and `@fontsource/roboto` (both 5.3.0, SIL
+OFL 1.1, approved by ICONA on 2026-11-30). They are build-time only: nothing loads from `node_modules` on the
+site. The files the site serves are copies committed in `themes/app-theme/fonts/open-sans/` and
+`themes/app-theme/fonts/roboto/`, Latin and Latin Extended subsets, each with its licence. `npm run build` does
+not copy them. After a package update, copy the same eighteen files again and commit them:
+
+```bash
+cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
+ddev exec --dir /var/www/html/themes/app-theme 'for s in latin latin-ext; do for w in 300 400 700; do cp node_modules/@fontsource/open-sans/files/open-sans-$s-$w-normal.woff2 node_modules/@fontsource/open-sans/files/open-sans-$s-$w-italic.woff2 fonts/open-sans/ && cp node_modules/@fontsource/roboto/files/roboto-$s-$w-normal.woff2 fonts/roboto/; done; done && ls fonts/open-sans fonts/roboto | grep -c woff2'
+```
+
+Good looks like: it prints `18`. Do not add weights: the old stylesheet asks for 500 and 600 in places, and the
+browser has to resolve those to 400 and 700 as it did on the WordPress site.
 
 ## The clock is UTC
 
