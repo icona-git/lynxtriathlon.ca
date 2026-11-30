@@ -38,4 +38,10 @@ class CustomBlog extends Blog
         return $fields;
     }
 
+    #[Override]
+    protected function bodyTypeClasses(): array
+    {
+        return ['blog'];
+    }
+
 }

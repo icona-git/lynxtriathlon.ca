@@ -18,7 +18,7 @@ linkfield, googlesitemaps, SEO module, redirects (silverstripe/redirectedurls). 
 ## Site rules
 
 - **Same look as the WordPress site.** Layout, homepage slider, Open Sans headings, 16px body, colours and
-  the blog sidebar follow the old `i-max` theme. No redesign.
+  the footer lists (search, recent posts, archives, categories) follow the old `i-max` theme. No redesign.
 - **Blog posts keep their dated addresses**, `/YYYY/MM/DD/post-slug/`, with no redirect. Every row of the
   URL inventory must resolve.
 - **Drafts stay drafts.** Content that was unpublished in WordPress is imported unpublished. Nothing
@@ -31,11 +31,69 @@ linkfield, googlesitemaps, SEO module, redirects (silverstripe/redirectedurls). 
 ## Identity
 
 - Site title `LYNX TRIATHLON`, tagline `SWIM ● BIKE ● RUN ● CONNECT`. The WordPress site had no logo image:
-  its header shows the title as text. `logo.svg` and `logo-white.svg` in the theme are still the starter's
-  placeholders and go when the header is rebuilt.
+  its header shows the title and tagline as text, and so does this one, from Settings > Main. `logo.svg` and
+  `logo-white.svg` in the theme are the starter's placeholders; nothing uses them.
 - The favicon set in `public/` (`favicon.ico`, `favicon-32.png`, `icon-192.png`, `icon-512.png`,
   `apple-touch-icon.png`) is made from the WordPress site icon, `uploads/2019/11/cropped-LT-favicon-1.jpg`.
 - `public/site.webmanifest` still carries the starter's `theme_color`. Set it with the design tokens.
+
+## The look: the old theme, kept
+
+The site looks like the WordPress site because it uses that site's stylesheet. The theme was i-max 1.6.2
+(TemplatesNext, GPL v2 or later). Its CSS is in `themes/app-theme/css/src/imax/`, copied from the 2026-11-30
+backup with only image and font paths changed, and the templates print the markup and class names the theme
+printed. Rules for working on it:
+
+- Never restyle inside `css/src/imax/`. A change goes in `css/src/_lynx.scss`, with the reason beside it.
+- The theme colour is `$primary` (`#dd3333`) in `css/src/imax/_custom.scss`. That file is what the theme printed
+  inline from its Customizer settings.
+- The theme's jQuery, owl carousel, sidr and masonry scripts were not brought over. `js/src/imax-*.js` does the
+  same jobs with no library: slider, slide-in menu on small screens, sticky header, dropdowns, footer grid,
+  back-to-top.
+- The starter's own SCSS partials and the `TopLevelPage`, `PersonPage` and `PracticeAreaPage` templates are
+  ICONA's law-firm look. They are not built into `site.css`, and those page types are hidden in the CMS.
+- **Fonts are not in yet.** The old site loaded Open Sans (300, 400, 700 and italics) and Roboto from Google.
+  The backup holds no font files and a build session may not download any, so pages fall back to Helvetica
+  or Arial until the files are added to `themes/app-theme/fonts/` with their `@font-face` rules.
+
+What differs from the WordPress page, on purpose:
+
+- One `<h1>` per page. The theme printed the site title as an `<h1>` on every page and every post title in a
+  list as another. The site title is now an `<h1>` only on the home page, and list titles are `<h2>`.
+- The footer has Search, Recent Posts, Archives and Categories. The old footer also had "Recent Comments"
+  (always empty: comments were closed) and "Meta" (WordPress's own log-in links). Neither came over.
+- The footer credit "Powered by WordPress, Theme i-max by TemplatesNext" is gone. The copyright line stays.
+- No right-hand sidebar anywhere. The old theme's sidebar area was empty; the lists people remember sat in
+  the footer of every page, which is where they are here.
+
+## Pages an editor works with
+
+- **Home page.** The slider is the Slider tab: each slide has a photo, an optional heading and line of text,
+  and a button. Drag to reorder. A slide without a photo is not shown. Text sits over the bottom left of the
+  photo and must never cover a face: check a new photo on a phone and on a wide screen.
+- **Any page.** The red title bar shows the page title, or "Hero Title" (Hero tab) when one is filled. The Blog
+  page uses that for "Welcome to the LYNX Triathlon Blog". Settings > "Full-width layout" is the old "TX Full
+  Width" template.
+- **Menu.** The header lists top-level pages in page-tree order, each with its child pages. A new page is in
+  the menu unless "Show in Main Menu" is unticked (Settings tab).
+- **Race Listings** is a `RaceListPage`. The Races tab holds one record per race: name, first day, last day,
+  type, distances, location, organizer and web address. The page sorts races under year and month headings
+  and drops a race the day after its last day. Past races stay in the tab, marked "Hidden (past)". "Date as
+  shown" overrides the printed date, for wording such as "Every Saturday". A race is live when saved: there
+  is no publish step for races.
+- **Search** is at `/search/?s=term`, from the box in the header and the one in the footer. It matches the
+  title and body of published pages and posts. WordPress's `/?s=term` redirects to it.
+
+## The clock is UTC
+
+`app/_config.php` sets PHP's timezone to UTC, so no server setting changes it. Do not set it to
+America/Edmonton anywhere. Alberta stopped changing its clocks; the operating system's time-zone data knows
+that and the ICU library PHP formats dates with (76.1 in DDEV) does not, so under America/Edmonton they
+disagree by an hour in winter. SilverStripe reads a date with one and writes it with the other: a race on
+December 1 was saved as November 30. Under UTC the two agree. Visitors still see the club's time: post
+addresses and post dates convert to America/Edmonton (`CustomBlogPost::getURLDateParts()`,
+`LocalPublishDate()`), and so does "today" for the race list (`RaceListPage::today()`). In templates print a
+post's date from `$LocalPublishDate`, never `$PublishDate`.
 
 ## Run it locally
 
@@ -74,6 +132,16 @@ Until the WordPress import exists, a dev-only seed creates the 162 published pos
 ```bash
 cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
 ddev exec vendor/bin/sake tasks:seed-dev-blog-posts
+```
+
+A second dev-only seed builds the WordPress page tree with placeholder bodies, the four home slides and six
+sample races, so the templates can be looked at. It reads the slide photos from
+`silverstripe-cache/dev-seed/slides/` (`slide1` to `slide4`, `.jpg` or `.png`; git ignores the folder), so copy
+them there from the backup first. `--remove` takes it all out again:
+
+```bash
+cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
+ddev exec vendor/bin/sake tasks:seed-dev-pages
 ```
 
 Two checks, both re-runnable. The walk requests every post address in the URL inventory over HTTP; the

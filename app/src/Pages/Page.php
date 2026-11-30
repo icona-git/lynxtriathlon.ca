@@ -7,6 +7,7 @@ namespace {
     use SilverStripe\CMS\Model\SiteTree;
     use SilverStripe\Assets\Image;
     use SilverStripe\Assets\Storage\AssetContainer;
+    use SilverStripe\ErrorPage\ErrorPage;
     use SilverStripe\Forms\TextareaField;
     use SilverStripe\Forms\CheckboxField;
     use SilverStripe\Forms\HTMLEditor\HTMLEditorField;
@@ -30,6 +31,15 @@ namespace {
             'TeaserContent' => 'HTMLText',
             'SchemaJson' => 'Text',
             'HideRailNav' => 'Boolean',
+            // The old WordPress theme's "TX Full Width" page template: no side padding, edge to edge.
+            'FullWidth' => 'Boolean',
+        ];
+
+        // "Navigation is the page tree": the WordPress site had no hand-built menu, its header listed every
+        // published top-level page in page order. A new page is therefore in the main menu unless an editor
+        // unticks "Show in Main Menu".
+        private static $defaults = [
+            'ShowInTopMenu' => 1,
         ];
 
         private static $has_one = [
@@ -118,6 +128,8 @@ namespace {
                     ->setDescription('Top-level pages only: adds this page to the footer menu, whether or not it is in the main menu.'));
                 $visibility->push(CheckboxField::create('ShowInFooterUtilityMenu','Show in Footer Utility Menu'));
                 $visibility->push(CheckboxField::create('HideRailNav', 'Hide Rail Navigation'));
+                $visibility->push(CheckboxField::create('FullWidth', 'Full-width layout')
+                    ->setDescription('The page body runs edge to edge with no side padding (the old "TX Full Width" template). The home page uses it.'));
             }
             return $fields;
         }
@@ -129,7 +141,8 @@ namespace {
                 'ShowInTopUtilityMenu',
                 'ShowInFooterMenu',
                 'ShowInFooterUtilityMenu',
-                'HideRailNav'
+                'HideRailNav',
+                'FullWidth'
             ]
         ];
 
@@ -184,6 +197,37 @@ namespace {
         public function BreadcrumbHome(): ?SiteTree
         {
             return SiteTree::get_by_link(RootURLController::get_homepage_link());
+        }
+
+        /**
+         * The classes on <body>. The vendored i-max stylesheet keys its layout on the ones WordPress and the
+         * theme printed there: the theme options the old site ran with (wide layout, one-column blog, search
+         * in the header) and the kind of page. "single-author" is deliberately absent: more than one person
+         * has published posts, so the old site showed each post's author.
+         */
+        public function BodyClasses(): string
+        {
+            $classes = array_merge($this->bodyTypeClasses(), ['nx-wide', 'onecol-blog', 'nx-show-search']);
+            if ($this->FullWidth) {
+                $classes[] = 'nx-full-width';
+            }
+            return implode(' ', array_unique($classes));
+        }
+
+        /** The WordPress body classes for this kind of page. Page types override this. */
+        protected function bodyTypeClasses(): array
+        {
+            return $this instanceof ErrorPage ? ['error404'] : ['page'];
+        }
+
+        /**
+         * The heading in the coloured title bar under the header: the page's "Hero Title" when one is set
+         * (the old theme's "custom title" option), else its title.
+         */
+        public function TitleBarText(): string
+        {
+            $custom = trim((string) $this->HeroTitle);
+            return $custom !== '' ? $custom : (string) $this->Title;
         }
 
         // YouTube ShortCode handler

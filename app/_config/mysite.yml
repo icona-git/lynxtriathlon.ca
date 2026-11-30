@@ -18,6 +18,11 @@ SilverStripe\CMS\Model\SiteTree:
   hide_pagetypes:
     - 'SilverStripe\Blog\Model\Blog'
     - 'SilverStripe\Blog\Model\BlogPost'
+    # The starter's law-firm page types. This site does not use them and their templates were not rebuilt
+    # in the site's look, so they are not offered in "Add new page".
+    - 'App\Pages\TopLevelPage'
+    - 'App\Pages\PersonPage'
+    - 'App\Pages\PracticeAreaPage'
 
 SilverStripe\SiteConfig\SiteConfig:
   extensions:
