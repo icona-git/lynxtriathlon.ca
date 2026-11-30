@@ -10,6 +10,8 @@
     "start":     "npm run css:watch & npm run js:watch"
   },
   "devDependencies": {
+    "@fontsource/open-sans": "5.3.0",
+    "@fontsource/roboto": "5.3.0",
     "esbuild": "^0.25.0",
     "sass":    "^1.86.0"
   }
