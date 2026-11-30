@@ -1,0 +1,25 @@
+---
+Name: app-seo
+After:
+  - sitetree-seo
+---
+# Site-wide SEO head layer (title pattern, description fallback, canonical, Open Graph,
+# JSON-LD enrichment). Runs after syntro/silverstripe-seo so it can adjust that module's output.
+# See app/src/Extensions/SEOMetaExtension.php.
+SilverStripe\CMS\Model\SiteTree:
+  extensions:
+    - App\Extensions\SEOMetaExtension
+
+App\Extensions\SEOMetaExtension:
+  # schema.org type of the site-wide business node (the starter's default, LegalService, is for law firms).
+  # Lynx is a triathlon and swim club.
+  business_type: SportsClub
+  # Feeds the business node's areaServed. Empty = the property is left out of the schema.
+  area_served:
+    - Calgary
+    - Alberta
+  # <title> suffix for blog posts. The WordPress site titled every post "Post title | Lynx Triathlon",
+  # while the site title itself is in capitals (LYNX TRIATHLON).
+  short_brand: 'Lynx Triathlon'
+  og_locale: en_CA
+  schema_language: en-CA
