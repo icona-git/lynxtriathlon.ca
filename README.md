@@ -33,7 +33,8 @@ linkfield, googlesitemaps, SEO module, redirects (silverstripe/redirectedurls). 
 
 - Site title `LYNX TRIATHLON`, tagline `SWIM ● BIKE ● RUN ● CONNECT`. The WordPress site had no logo image:
   its header shows the title and tagline as text, and so does this one, from Settings > Main. `logo.svg` and
-  `logo-white.svg` in the theme are the starter's placeholders; nothing uses them.
+  `logo-white.svg` in the theme are the starter's placeholders; nothing uses them. Settings > Logo holds the club
+  logo Yoast used in the schema (`2018/08/image001.png`, set by the media import); the header does not draw it.
 - The favicon set in `public/` (`favicon.ico`, `favicon-32.png`, `icon-192.png`, `icon-512.png`,
   `apple-touch-icon.png`) is made from the WordPress site icon, `uploads/2019/11/cropped-LT-favicon-1.jpg`.
 - `public/site.webmanifest` still carries the starter's `theme_color`. Set it with the design tokens.
@@ -295,8 +296,9 @@ rewritten in 160 pages and posts, the 4 slide photos and 15 featured images.
   showed (three posts); a square crop no resize can reproduce keeps WordPress's crop (one 2019 post). A reference
   to a file the backup does not hold stays as it was, and the task lists it: 6 references to 3 files, all broken on
   the live site too. `lynxtriathlon.com` addresses are left alone.
-- **Slides and featured images**: each slide gets its photo from the theme settings, each post its WordPress
-  featured image.
+- **Slides, featured images and the logo**: each slide gets its photo from the theme settings, each post its
+  WordPress featured image, and Settings > Logo the organization logo from Yoast's settings (`company_logo`). With
+  `--publish` the logo file is published too: WordPress printed it in every page's schema.
 - **Publishing**: with `--publish`, a page, post or slide this run changed is published again only if it had no
   unpublished changes before, and publishing it publishes the files it uses: a page owns the files in its text, a
   post its featured image, a slide its photo. A draft stays a draft, and a file that only drafts use, or that
@@ -319,14 +321,16 @@ ddev exec vendor/bin/sake tasks:import-wordpress-media --dump=/tmp/wp-import/mys
 
 - It refuses to start before the content import has made its pages.
 - A re-run skips every file it made before (keys `wp-attachment-<id>`, `wp-upload-<hash>`) and every slide or post
-  that already has a photo; content holds no old reference once rewritten. `--update` replaces files whose contents
-  differ and sets the slide photos and featured images again: for development only. After
+  that already has a photo, and keeps a logo Settings already has; content holds no old reference once rewritten.
+  `--update` replaces files whose contents differ and sets the slide photos, featured images and logo again: for
+  development only. After
   `tasks:import-wordpress --update` (which writes the old references back), run this task again.
 - Restoring the snapshot does not remove the files this task wrote to `public/assets`. Before re-running on a
   restored database, delete `public/assets/Uploads` and `public/assets/.protected/Uploads`, or every file comes in
   again renamed `-v2`.
 - The dump holds the WordPress user table and plugin settings: the task reads only attachment rows, five
-  attachment meta keys and the theme settings, and prints only file paths and titles.
+  attachment meta keys, the theme settings and Yoast's title settings (for the logo), and prints only file paths
+  and titles.
 
 Checks: PHPUnit `WordPressMediaTest`, `ImportWordPressMediaTest`.
 
@@ -398,6 +402,25 @@ Checks: PHPUnit `WordPressRedirectsTest` (and the file address table in `ImportW
 server's own 404. Plesk's default (nginx in front of Apache, "Smart static files processing") does; "Serve static
 files directly by nginx" would not. Probe one old address of a published file on staging: it must answer 301.
 
+## Analytics, robots.txt and schema
+
+- **Google Tag Manager `GTM-NMRHCD3`**, the container WordPress loaded through GTM4WP, is in `Page.ss`: Google's
+  snippet first in `<head>`, its `<noscript>` right after `<body>`. Every page and the static error pages carry it,
+  staging and local included (GA4 can filter those out by hostname). WordPress's Header and Footer plugin also
+  loaded gtag.js for `UA-143247872-1`; Universal Analytics stopped collecting in 2023, so that is not carried over.
+- **`public/robots.txt`** names `https://lynxtriathlon.ca/sitemap.xml`: the apex, WordPress's `siteurl`.
+- **Schema**: one JSON-LD graph per page from `syntro/silverstripe-seo`, adjusted by `App\Extensions\SEOMetaExtension`.
+  The business node is a `SportsClub` named `Lynx Triathlon` (Yoast's organization name; the WebSite node keeps the
+  site title, `LYNX TRIATHLON`), area served Calgary and Alberta, with the logo from Settings > Logo and, as
+  `sameAs`, the Instagram and YouTube profiles from Settings plus the Facebook page Yoast listed. The name and the
+  Facebook page are in `app/_config/seo.yml` (`business_name`, `same_as`), not Settings, because a profile in
+  Settings > Social also draws a header icon and the old header showed Instagram and YouTube only. Pages add a
+  `WebPage` (`ContactPage` for the contact page, `CollectionPage` for the blog), a breadcrumb, and on posts a
+  `BlogPosting`.
+- **Share image**: a page with no image of its own (hero, featured image) shares the logo (`og:image`).
+
+Checks: PHPUnit `SeoTrackingTest`.
+
 ## First deploy on a server
 
 The repo is the code; three things exist only on the server, and a deploy that skips them looks fine and
@@ -408,9 +431,11 @@ site name. Then open `/admin/?flush=1` in a browser as an admin before probing a
 
 ## At launch
 
-- Add the `Sitemap:` line to `public/robots.txt`, as one absolute URL on the canonical host (the apex,
-  no www).
-- `/sitemap.xml` must answer 200 with no `x-robots-tag` header, and its child sitemaps with no redirect.
+- `https://lynxtriathlon.ca/robots.txt` answers with the `Sitemap:` line, and `/sitemap.xml` answers 200 with no
+  `x-robots-tag` header, and its child sitemaps with no redirect. Submit the sitemap in Search Console and check
+  its "Last read" date.
+- The page source carries `GTM-NMRHCD3` twice (script and noscript), and GTM's preview shows the container firing
+  on the new site.
 - Contact page > Recipients holds coaches@lynxtriathlon.ca, and one real test submission has arrived there
   (staging sends every message to `SS_SEND_ALL_EMAILS_TO` instead, so this test happens on production).
 - reCAPTCHA keys in `.env` are a matched pair registered for the apex, www and staging hosts.

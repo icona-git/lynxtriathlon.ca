@@ -17,6 +17,7 @@ use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Dev\BuildTask;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\PolyExecution\PolyOutput;
+use SilverStripe\SiteConfig\SiteConfig;
 use SilverStripe\Versioned\Versioned;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -34,6 +35,9 @@ use Symfony\Component\Console\Input\InputOption;
  *   an upload whose attachment was deleted) is imported when first met;
  * - gives the four home slides their photos (`itrans_slideN_image` in the theme settings) and each post its
  *   featured image (`_thumbnail_id`);
+ * - sets Settings > Logo (the SEO module's CompanyLogo) to Yoast's organization logo (`company_logo` in
+ *   `wpseo_titles`): the schema's logo, as WordPress printed it on every page. The header draws no logo;
+ *   pages with no image of their own also share it (og:image);
  * - records, for every file in the backup's uploads folder, the imported file its old address
  *   /wp-content/uploads/<path> now stands for (App\Models\WordPressUpload, read by
  *   App\Control\WordPressUploadsController). A re-run records new paths and corrects changed ones.
@@ -42,18 +46,20 @@ use Symfony\Component\Console\Input\InputOption;
  * - Everything is written to the draft stage. Every file it makes carries a SeedKey: wp-attachment-<id> for
  *   an attachment's file, wp-upload-<hash> for any other file. A re-run SKIPS files it made before and
  *   slides or posts that already have a photo; content holds no old reference once rewritten, so a re-run
- *   finds nothing to change. --update replaces files whose contents differ and sets the slide photos and
- *   featured images again: for development, before anyone edits.
+ *   finds nothing to change. --update replaces files whose contents differ and sets the slide photos,
+ *   featured images and logo again: for development, before anyone edits.
  * - With --publish, a page, post or slide this run changed is published again only if it was published with
  *   no unpublished changes before this run touched it, and publishing it publishes the files it uses (pages own
  *   the files in their text, posts their featured image, slides their photo). A draft is never published, and
  *   a file only drafts use, or nothing uses, stays unpublished: it goes live when a page that uses it is
- *   published (Dave, 2026-11-30: files not on the live site stay unpublished). A file already published whose
- *   contents --update replaced is published again.
+ *   published (Dave, 2026-11-30: files not on the live site stay unpublished). The logo file is published too
+ *   (Settings are not versioned, so nothing publishes it with them). A file already published whose contents
+ *   --update replaced is published again.
  * - It never deletes a file, page or post.
  *
  * The dump holds the WordPress user table and plugin settings: only attachment rows, five attachment meta
- * keys and the theme settings are read; nothing from the dump is printed except file paths and titles.
+ * keys, the theme settings and Yoast's title settings (for company_logo) are read; nothing from the dump is
+ * printed except file paths and titles.
  *
  *   ddev exec vendor/bin/sake tasks:import-wordpress-media --dump=/tmp/wp-import/mysql.sql --uploads=/tmp/wp-import/wp-content/uploads --publish
  */
@@ -147,7 +153,7 @@ class ImportWordPressMediaTask extends BuildTask
         $this->library = [];
         $this->uploads = $uploads;
         $this->update = $update;
-        $this->counts = ['created' => 0, 'replaced' => 0, 'kept' => 0, 'records' => 0, 'references' => 0, 'slides' => 0, 'featured' => 0, 'published' => 0,
+        $this->counts = ['created' => 0, 'replaced' => 0, 'kept' => 0, 'records' => 0, 'references' => 0, 'slides' => 0, 'featured' => 0, 'logo' => 0, 'published' => 0,
             'addresses' => 0, 'addressesWritten' => 0, 'addressesUnmatched' => 0];
 
         if (!SiteTree::get()->filter('SeedKey:StartsWith', ImportWordPressTask::KEY_PREFIX . 'page-')->exists()) {
@@ -211,11 +217,12 @@ class ImportWordPressMediaTask extends BuildTask
             }
         }
 
-        // 3. Slide photos and featured images.
+        // 3. Slide photos, featured images and the logo.
         $slides = $this->importSlides($wp['mods'], $media, $fileFor, $log);
         foreach ($this->importFeaturedImages($wp['thumbnails'], $log) as [$post, $wasClean]) {
             $changed[$post->ID] ??= [$post, $wasClean];
         }
+        $logo = $this->importCompanyLogo($wp['logo'], $media, $fileFor, $log);
         foreach (array_unique($media->notes) as $note) {
             $this->note($note);
         }
@@ -230,6 +237,9 @@ class ImportWordPressMediaTask extends BuildTask
                 if ($file->isPublished() && $file->stagesDiffer()) { // live already; --update replaced it
                     $file->publishSingle();
                 }
+            }
+            if ($logo && (!$logo->isPublished() || $logo->stagesDiffer())) {
+                $logo->publishSingle();
             }
             foreach (array_merge(array_values($changed), $slides) as [$record, $wasClean]) {
                 $record = $record::get()->byID($record->ID) ?? $record; // what is in the database now
@@ -246,12 +256,12 @@ class ImportWordPressMediaTask extends BuildTask
         $live = Versioned::get_by_stage(File::class, Versioned::LIVE)
             ->filter('SeedKey:StartsWith', [self::ATTACHMENT_KEY, self::UPLOAD_KEY])->count();
         return sprintf('%d files imported, %d replaced, %d already there (skipped; --update replaces changed ones); '
-            . '%d upload references rewritten in %d pages and posts; %d slide photos, %d featured images; '
+            . '%d upload references rewritten in %d pages and posts; %d slide photos, %d featured images, %d logo; '
             . '%d pages, posts and slides published%s; %d of the %d files are published, %d unpublished '
             . '(used only by drafts, or by nothing); %d old file addresses recorded (%d new or changed), %d with no '
             . 'imported file',
             $this->counts['created'], $this->counts['replaced'], $this->counts['kept'], $this->counts['references'],
-            $this->counts['records'], $this->counts['slides'], $this->counts['featured'], $this->counts['published'],
+            $this->counts['records'], $this->counts['slides'], $this->counts['featured'], $this->counts['logo'], $this->counts['published'],
             $publish ? '' : ' (run with --publish to publish)', $live, $total, $total - $live,
             $this->counts['addresses'], $this->counts['addressesWritten'], $this->counts['addressesUnmatched']);
     }
@@ -343,7 +353,7 @@ class ImportWordPressMediaTask extends BuildTask
 
     // --- Reading -----------------------------------------------------------------------------------
 
-    /** @return array{attachments: array<int, array>, thumbnails: array<int, int>, mods: array<string, mixed>} */
+    /** @return array{attachments: array<int, array>, thumbnails: array<int, int>, mods: array<string, mixed>, logo: string} */
     private function readDump(string $path): array
     {
         $tables = WordPressDump::read($path, [
@@ -353,8 +363,9 @@ class ImportWordPressMediaTask extends BuildTask
         ], [
             'wp_posts' => static fn ($r) => $r['post_type'] === 'attachment',
             'wp_postmeta' => static fn ($r) => in_array($r['meta_key'], self::META, true),
-            'wp_options' => static fn ($r) => $r['option_name'] === 'theme_mods_i-max',
+            'wp_options' => static fn ($r) => in_array($r['option_name'], ['theme_mods_i-max', 'wpseo_titles'], true),
         ]);
+        $options = array_column($tables['wp_options'], 'option_value', 'option_name');
         $meta = [];
         foreach ($tables['wp_postmeta'] as $row) {
             $meta[(int) $row['post_id']][$row['meta_key']] ??= (string) $row['meta_value'];
@@ -381,8 +392,10 @@ class ImportWordPressMediaTask extends BuildTask
                 $thumbnails[$postId] = (int) $values['_thumbnail_id'];
             }
         }
-        $mods = $unserialize($tables['wp_options'][0]['option_value'] ?? null);
-        return ['attachments' => $attachments, 'thumbnails' => $thumbnails, 'mods' => is_array($mods) ? $mods : []];
+        $mods = $unserialize($options['theme_mods_i-max'] ?? null);
+        $titles = $unserialize($options['wpseo_titles'] ?? null);
+        $logo = is_array($titles) && is_string($titles['company_logo'] ?? null) ? $titles['company_logo'] : '';
+        return ['attachments' => $attachments, 'thumbnails' => $thumbnails, 'mods' => is_array($mods) ? $mods : [], 'logo' => $logo];
     }
 
     /** Bytes of a file under the uploads folder, or null. Paths come from the dump: nothing outside it is read. */
@@ -509,6 +522,34 @@ class ImportWordPressMediaTask extends BuildTask
             $log("  [featured] {$post->Link()}: {$file->Name}");
         }
         return $changed;
+    }
+
+    /**
+     * Settings > Logo from Yoast's organization logo. Kept if Settings already has one, unless --update.
+     *
+     * @return File|null the logo file when this run set it or found it already set to the same file
+     */
+    private function importCompanyLogo(string $url, WordPressMedia $media, callable $fileFor, callable $log): ?File
+    {
+        $url = trim($url);
+        $siteConfig = SiteConfig::current_site_config();
+        if ($url === '' || ($siteConfig->CompanyLogoID && !$this->update)) {
+            return null;
+        }
+        $ref = WordPressMedia::uploadsPath($url);
+        $resolved = $ref ? $media->resolve($ref[0]) : null;
+        $info = $resolved ? $fileFor($resolved) : null;
+        if ($info === null || !$info['image']) {
+            $this->note("logo: {$url} is not in the backup; Settings > Logo left empty");
+            return null;
+        }
+        if ((int) $siteConfig->CompanyLogoID !== $info['id']) {
+            $siteConfig->CompanyLogoID = $info['id'];
+            $siteConfig->write();
+            $this->counts['logo']++;
+            $log("  [logo] {$info['name']}");
+        }
+        return File::get()->byID($info['id']);
     }
 
     // --- Helpers -----------------------------------------------------------------------------------

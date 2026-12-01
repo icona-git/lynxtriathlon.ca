@@ -14,6 +14,14 @@ App\Extensions\SEOMetaExtension:
   # schema.org type of the site-wide business node (the starter's default, LegalService, is for law firms).
   # Lynx is a triathlon and swim club.
   business_type: SportsClub
+  # The business node's name. Empty = the site title (Settings > Title). WordPress (Yoast) named the
+  # organization "Lynx Triathlon", while the site title, which the WebSite node keeps, is LYNX TRIATHLON.
+  business_name: 'Lynx Triathlon'
+  # Profiles added to the business node's sameAs after the ones in Settings. Settings > Social draws a header
+  # icon for each profile, and the WordPress site showed only Instagram and YouTube icons, while Yoast also
+  # listed this Facebook page in the schema.
+  same_as:
+    - 'https://www.facebook.com/pages/LYNX-Triathlon/356916364370973'
   # Feeds the business node's areaServed. Empty = the property is left out of the schema.
   area_served:
     - Calgary

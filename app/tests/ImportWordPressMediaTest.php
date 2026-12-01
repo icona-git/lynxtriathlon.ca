@@ -15,6 +15,7 @@ use SilverStripe\Control\Director;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Dev\SapphireTest;
 use SilverStripe\Security\Security;
+use SilverStripe\SiteConfig\SiteConfig;
 use SilverStripe\Versioned\Versioned;
 
 /**
@@ -117,15 +118,19 @@ class ImportWordPressMediaTest extends SapphireTest
         $this->assertSame(0, (int) $slide(1, Versioned::DRAFT)->ImageID);
         $this->assertStringContainsString('slide 1: its photo', $notes);
 
-        // Published: the files published pages, posts and slides use (swim is in a draft too). Unpublished: a PDF
-        // only the draft uses, and the edited photo's own file, which nothing shows.
-        foreach (['wp-attachment-7', 'wp-attachment-9', 'wp-attachment-12', 'wp-attachment-13', 'wp-attachment-15', 'wp-attachment-18'] as $key) {
-            $this->assertTrue($this->file($key)->isPublished(), "{$key} is used by a published page, post or slide");
+        // The logo: Yoast's company_logo becomes Settings > Logo, and is published though no page shows it.
+        $this->assertSame($this->file('wp-attachment-20')->ID, (int) SiteConfig::current_site_config()->CompanyLogoID);
+        $this->assertStringContainsString('1 slide photos, 1 featured images, 1 logo;', $result);
+
+        // Published: the files published pages, posts, slides and the logo use (swim is in a draft too).
+        // Unpublished: a PDF only the draft uses, and the edited photo's own file, which nothing shows.
+        foreach (['wp-attachment-7', 'wp-attachment-9', 'wp-attachment-12', 'wp-attachment-13', 'wp-attachment-15', 'wp-attachment-18', 'wp-attachment-20'] as $key) {
+            $this->assertTrue($this->file($key)->isPublished(), "{$key} is used by a published page, post or slide, or is the logo");
         }
         $this->assertTrue($original->isPublished());
         $this->assertFalse($this->file('wp-attachment-19')->isPublished(), 'a file only a draft uses stays unpublished');
         $this->assertFalse($this->file('wp-attachment-14')->isPublished(), 'a file nothing uses stays unpublished');
-        $this->assertStringContainsString('7 of the 9 files are published, 2 unpublished', $result);
+        $this->assertStringContainsString('8 of the 10 files are published, 2 unpublished', $result);
         $protected = array_map('basename', glob(TestAssetStore::base_path() . '/.protected/Uploads/*/*/*/*') ?: []);
         sort($protected);
         $this->assertSame(['IMG_2888-e1781807725800.jpeg', 'workout.pdf'], $protected,
@@ -142,7 +147,7 @@ class ImportWordPressMediaTest extends SapphireTest
         $this->assertSame($this->file('wp-attachment-14')->ID, $map('2026/06/IMG_2888-e1781807725800.jpeg'));
         $this->assertSame($this->file('wp-attachment-19')->ID, $map('2019/01/workout.pdf'));
         $this->assertNull($map('2026/08/volunteer.zip'), 'not imported');
-        $this->assertStringContainsString('12 old file addresses recorded (12 new or changed), 1 with no imported file', $result);
+        $this->assertStringContainsString('13 old file addresses recorded (13 new or changed), 1 with no imported file', $result);
         $this->assertStringContainsString('old address /wp-content/uploads/2026/08/volunteer.zip has no imported file; it answers 404', $notes);
         // ... and over HTTP: a published file's old addresses redirect, an unpublished one's answer 404.
         $crop = $this->request('/wp-content/uploads/2019/07/swim-150x150.jpg');
@@ -177,8 +182,9 @@ class ImportWordPressMediaTest extends SapphireTest
         $this->assertStringContainsString('0 upload references rewritten in 0 pages and posts', $result);
         $this->assertSame($count, File::get()->filter('SeedKey:StartsWith', 'wp-')->count(), 'no duplicates');
         $this->assertStringContainsString('1 featured images', $result, 'an empty featured image is filled again');
-        $this->assertStringContainsString('12 old file addresses recorded (0 new or changed)', $result);
-        $this->assertSame(12, WordPressUpload::get()->count());
+        $this->assertStringContainsString('0 logo;', $result, 'the logo set by the first run is kept');
+        $this->assertStringContainsString('13 old file addresses recorded (0 new or changed)', $result);
+        $this->assertSame(13, WordPressUpload::get()->count());
 
         imagejpeg($this->image(800, 600, [0, 0, 255]), $this->uploads . '/2019/07/swim.jpg');
         $result = ImportWordPressMediaTask::create()->importInDraft($this->dump, $this->uploads, true, false);
@@ -251,6 +257,7 @@ class ImportWordPressMediaTest extends SapphireTest
         $jpeg('2026/06/IMG_2888-1024x734.jpeg', 1024, 734);
         $jpeg('2018/08/IMG_0358.jpg', 1600, 900);
         $jpeg('2024/02/IMG_1016.jpg', 300, 400);
+        imagepng($this->image(295, 168, [200, 0, 0]), $this->uploads . '/2018/08/image001.png'); // the club logo
         @mkdir($this->uploads . '/2025/04', 0777, true);
         imagepng($this->image(446, 632, [0, 120, 0]), $this->uploads . '/2025/04/' . self::BADGE . '.png');
         @mkdir($this->uploads . '/2025/12', 0777, true);
@@ -293,7 +300,7 @@ class ImportWordPressMediaTest extends SapphireTest
                     0, 0, '2026-01-10 09:00:00', '0000-00-00 00:00:00'),
                 $attachment(7, 'swim'), $attachment(9, 'badge'), $attachment(12, 'plan'), $attachment(13, 'featured'),
                 $attachment(14, 'IMG_2888'), $attachment(15, 'IMG_0358'), $attachment(16, 'IMG_1016'), $attachment(17, 'volunteer'), $attachment(18, 'IMG_1016 JPEG'),
-                $attachment(19, 'workout'),
+                $attachment(19, 'workout'), $attachment(20, 'image001'),
             ]],
             'wp_postmeta' => [['meta_id', 'post_id', 'meta_key', 'meta_value'], [
                 [1, 119, '_wp_page_template', 'page_full-width.php'],
@@ -319,6 +326,7 @@ class ImportWordPressMediaTest extends SapphireTest
                 [16, 7, '_wp_attachment_image_alt', 'never printed'],
                 [17, 18, '_wp_attached_file', '2024/02/IMG_1016.jpg'],
                 [18, 19, '_wp_attached_file', '2019/01/workout.pdf'],
+                [19, 20, '_wp_attached_file', '2018/08/image001.png'],
             ]],
             'wp_options' => [['option_id', 'option_name', 'option_value', 'autoload'], [
                 [1, 'blogname', 'LYNX TRIATHLON', 'yes'],
@@ -326,6 +334,7 @@ class ImportWordPressMediaTest extends SapphireTest
                 [3, 'page_on_front', '119', 'yes'],
                 [4, 'page_for_posts', '104', 'yes'],
                 [5, 'theme_mods_i-max', serialize($mods), 'yes'],
+                [6, 'wpseo_titles', serialize(['separator' => 'sc-dash', 'company_name' => 'Lynx Triathlon', 'company_logo' => $up . '2018/08/image001.png']), 'yes'],
             ]],
             'wp_users' => [['ID', 'user_login', 'user_pass', 'display_name'], [[4, 'mary', '$P$hash-never-read', 'Coach Mary']]],
             'wp_terms' => [['term_id', 'name', 'slug', 'term_group'], []],
