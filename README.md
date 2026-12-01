@@ -296,9 +296,13 @@ rewritten in 160 pages and posts, the 4 slide photos and 15 featured images.
   the live site too. `lynxtriathlon.com` addresses are left alone.
 - **Slides and featured images**: each slide gets its photo from the theme settings, each post its WordPress
   featured image.
-- **Publishing**: with `--publish`, every imported file is published (WordPress served every upload to anyone,
-  whatever page used it), and a page, post or slide this run changed is published again only if it had no
-  unpublished changes before. A draft stays a draft.
+- **Publishing**: with `--publish`, a page, post or slide this run changed is published again only if it had no
+  unpublished changes before, and publishing it publishes the files it uses: a page owns the files in its text, a
+  post its featured image, a slide its photo. A draft stays a draft, and a file that only drafts use, or that
+  nothing uses, stays unpublished, so its address answers 404 (Dave, 2026-11-30: files not on the live site stay
+  unpublished). On the 2026-11-30 backup that is 392 files published and 265 not: 38 that only drafts use (28 of
+  them the workout PDFs on the draft Workouts page) and 227 in the WordPress library that no page or post links.
+  Publishing a draft later publishes its files with it; a file nothing uses can be published from Files.
 
 Run it locally after the content import. macOS `tar` reads the zip and streams only the uploads (1.8 GB, about ten
 seconds) into the web container's `/tmp`, never into the repo or the Lynx folder. The `-WxH` copies come too: the

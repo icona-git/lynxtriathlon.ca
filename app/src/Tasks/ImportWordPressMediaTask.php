@@ -16,6 +16,7 @@ use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Dev\BuildTask;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\PolyExecution\PolyOutput;
+use SilverStripe\Versioned\Versioned;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -39,9 +40,12 @@ use Symfony\Component\Console\Input\InputOption;
  *   slides or posts that already have a photo; content holds no old reference once rewritten, so a re-run
  *   finds nothing to change. --update replaces files whose contents differ and sets the slide photos and
  *   featured images again: for development, before anyone edits.
- * - With --publish, every imported file is published (WordPress served every upload to anyone), and a page,
- *   post or slide this run changed is published again only if it was published with no unpublished changes
- *   before this run touched it. A draft is never published.
+ * - With --publish, a page, post or slide this run changed is published again only if it was published with
+ *   no unpublished changes before this run touched it, and publishing it publishes the files it uses (pages own
+ *   the files in their text, posts their featured image, slides their photo). A draft is never published, and
+ *   a file only drafts use, or nothing uses, stays unpublished: it goes live when a page that uses it is
+ *   published (Dave, 2026-11-30: files not on the live site stay unpublished). A file already published whose
+ *   contents --update replaced is published again.
  * - It never deletes a file, page or post.
  *
  * The dump holds the WordPress user table and plugin settings: only attachment rows, five attachment meta
@@ -211,11 +215,11 @@ class ImportWordPressMediaTask extends BuildTask
             $this->note($note);
         }
 
+        $files = File::get()->filter('SeedKey:StartsWith', [self::ATTACHMENT_KEY, self::UPLOAD_KEY]);
         if ($publish) {
-            foreach (File::get()->filter('SeedKey:StartsWith', [self::ATTACHMENT_KEY, self::UPLOAD_KEY]) as $file) {
-                if (!$file->isPublished() || $file->stagesDiffer()) {
+            foreach ($files as $file) {
+                if ($file->isPublished() && $file->stagesDiffer()) { // live already; --update replaced it
                     $file->publishSingle();
-                    $this->counts['published']++;
                 }
             }
             foreach (array_merge(array_values($changed), $slides) as [$record, $wasClean]) {
@@ -229,11 +233,16 @@ class ImportWordPressMediaTask extends BuildTask
             }
         }
 
+        $total = $files->count();
+        $live = Versioned::get_by_stage(File::class, Versioned::LIVE)
+            ->filter('SeedKey:StartsWith', [self::ATTACHMENT_KEY, self::UPLOAD_KEY])->count();
         return sprintf('%d files imported, %d replaced, %d already there (skipped; --update replaces changed ones); '
-            . '%d upload references rewritten in %d pages and posts; %d slide photos, %d featured images; %d published%s',
+            . '%d upload references rewritten in %d pages and posts; %d slide photos, %d featured images; '
+            . '%d pages, posts and slides published%s; %d of the %d files are published, %d unpublished '
+            . '(used only by drafts, or by nothing)',
             $this->counts['created'], $this->counts['replaced'], $this->counts['kept'], $this->counts['references'],
             $this->counts['records'], $this->counts['slides'], $this->counts['featured'], $this->counts['published'],
-            $publish ? '' : ' (run with --publish to publish)');
+            $publish ? '' : ' (run with --publish to publish)', $live, $total, $total - $live);
     }
 
     // --- Reading -----------------------------------------------------------------------------------
