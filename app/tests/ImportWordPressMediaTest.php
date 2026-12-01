@@ -3,6 +3,7 @@
 namespace App\Tests;
 
 use App\Models\HomeSlide;
+use App\Models\WordPressUpload;
 use App\Pages\CustomBlogPost;
 use App\Tasks\ImportWordPressMediaTask;
 use App\Tasks\ImportWordPressTask;
@@ -10,7 +11,10 @@ use SilverStripe\Assets\Dev\TestAssetStore;
 use SilverStripe\Assets\File;
 use SilverStripe\Assets\Image;
 use SilverStripe\CMS\Model\SiteTree;
+use SilverStripe\Control\Director;
+use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Dev\SapphireTest;
+use SilverStripe\Security\Security;
 use SilverStripe\Versioned\Versioned;
 
 /**
@@ -127,9 +131,30 @@ class ImportWordPressMediaTest extends SapphireTest
         $this->assertSame(['IMG_2888-e1781807725800.jpeg', 'workout.pdf'], $protected,
             'only the unpublished files are in the protected store: published ones leave no copy behind (the badge\'s name once did)');
 
+        // Old file addresses: every file in the uploads folder, to the imported file that stands for it.
+        $map = static fn (string $path) => WordPressUpload::forPath($path)?->FileID;
+        $this->assertSame($swim->ID, $map('2019/07/swim.jpg'));
+        $this->assertSame($swim->ID, $map('2019/07/swim-150x150.jpg'), 'a crop that was not imported: its attachment\'s file');
+        $this->assertSame($badge->ID, $map('2025/04/' . self::BADGE . '.png'), 'a renamed file, by its WordPress name');
+        $this->assertSame($this->file('wp-attachment-18')->ID, $map('2024/02/IMG_1016.heic'), 'a HEIC: its JPEG');
+        $this->assertSame($original->ID, $map('2026/06/IMG_2888-1024x734.jpeg'), 'a size from before an edit: the unedited original');
+        $this->assertSame($original->ID, $map('2026/06/IMG_2888.jpeg'));
+        $this->assertSame($this->file('wp-attachment-14')->ID, $map('2026/06/IMG_2888-e1781807725800.jpeg'));
+        $this->assertSame($this->file('wp-attachment-19')->ID, $map('2019/01/workout.pdf'));
+        $this->assertNull($map('2026/08/volunteer.zip'), 'not imported');
+        $this->assertStringContainsString('12 old file addresses recorded (12 new or changed), 1 with no imported file', $result);
+        $this->assertStringContainsString('old address /wp-content/uploads/2026/08/volunteer.zip has no imported file; it answers 404', $notes);
+        // ... and over HTTP: a published file's old addresses redirect, an unpublished one's answer 404.
+        $crop = $this->request('/wp-content/uploads/2019/07/swim-150x150.jpg');
+        $this->assertSame(301, $crop->getStatusCode());
+        $this->assertSame(Director::absoluteURL($swim->getURL()), $crop->getHeader('Location'));
+        $this->assertSame(404, $this->request('/wp-content/uploads/2019/01/workout.pdf')->getStatusCode(), 'only a draft uses it');
+        $this->assertSame(404, $this->request('/wp-content/uploads/2026/06/IMG_2888-e1781807725800.jpeg')->getStatusCode(), 'nothing uses it');
+
         // Publishing the draft later publishes the files it uses.
         $post(502, Versioned::DRAFT)->publishRecursive();
         $this->assertTrue($this->file('wp-attachment-19')->isPublished());
+        $this->assertSame(301, $this->request('/wp-content/uploads/2019/01/workout.pdf')->getStatusCode(), 'and opens their old addresses');
 
         // --update replaces a published file's contents and publishes the new version.
         imagejpeg($this->image(800, 600, [0, 0, 255]), $this->uploads . '/2019/07/swim.jpg');
@@ -152,6 +177,8 @@ class ImportWordPressMediaTest extends SapphireTest
         $this->assertStringContainsString('0 upload references rewritten in 0 pages and posts', $result);
         $this->assertSame($count, File::get()->filter('SeedKey:StartsWith', 'wp-')->count(), 'no duplicates');
         $this->assertStringContainsString('1 featured images', $result, 'an empty featured image is filled again');
+        $this->assertStringContainsString('12 old file addresses recorded (0 new or changed)', $result);
+        $this->assertSame(12, WordPressUpload::get()->count());
 
         imagejpeg($this->image(800, 600, [0, 0, 255]), $this->uploads . '/2019/07/swim.jpg');
         $result = ImportWordPressMediaTask::create()->importInDraft($this->dump, $this->uploads, true, false);
@@ -184,6 +211,20 @@ class ImportWordPressMediaTest extends SapphireTest
 
     // --- Fixtures ----------------------------------------------------------------------------------
 
+    /**
+     * A request through the whole stack. Director::test() runs it with no one logged in and leaves it so; the blog
+     * module then hides every post with no publish date (a draft) from later queries, so the user is put back.
+     */
+    private function request(string $url): HTTPResponse
+    {
+        $member = Security::getCurrentUser();
+        try {
+            return Director::test($url);
+        } finally {
+            Security::setCurrentUser($member);
+        }
+    }
+
     private function file(string $key): ?File
     {
         return Versioned::get_by_stage(File::class, Versioned::DRAFT)->filter('SeedKey', $key)->first();
@@ -203,6 +244,7 @@ class ImportWordPressMediaTest extends SapphireTest
             imagejpeg($this->image($w, $h, [200, 40, 40]), $this->uploads . '/' . $path);
         };
         $jpeg('2019/07/swim.jpg', 800, 600);
+        $jpeg('2019/07/swim-150x150.jpg', 150, 150); // a crop WordPress no longer lists: only its old address uses it
         $jpeg('2026/01/featured.jpg', 640, 480);
         $jpeg('2026/06/IMG_2888-e1781807725800.jpeg', 905, 838);
         $jpeg('2026/06/IMG_2888.jpeg', 1170, 839);

@@ -5,6 +5,10 @@ namespace App\Pages;
 use DateTimeImmutable;
 use IntlDateFormatter;
 use SilverStripe\Blog\Model\BlogController;
+use SilverStripe\Control\Controller;
+use SilverStripe\Control\Director;
+use SilverStripe\Control\HTTPRequest;
+use SilverStripe\Control\HTTPResponse;
 
 /**
  * The blog index and its filtered views (a category, a tag, a month), dressed as the i-max theme dressed
@@ -15,6 +19,33 @@ use SilverStripe\Blog\Model\BlogController;
  */
 class CustomBlogController extends BlogController
 {
+    private static $url_handlers = [
+        'page/$PageNumber!' => 'wordpressPage',
+    ];
+
+    private static $allowed_actions = [
+        'wordpressPage',
+    ];
+
+    /**
+     * WordPress's later pages of the blog, /blog/page/N/, answer a 301 to the same page of this list
+     * (/blog/?start=...): WordPress and the blog both show ten posts a page. Past the last page, 404, as on
+     * WordPress.
+     */
+    public function wordpressPage(HTTPRequest $request): HTTPResponse
+    {
+        $number = (string) $request->param('PageNumber');
+        if ($request->remaining() !== '' || $request->getExtension() || !preg_match('/^[1-9]\d{0,4}$/', $number)) {
+            return $this->httpError(404, 'The requested page could not be found.');
+        }
+        $start = ((int) $number - 1) * (int) $this->data()->PostsPerPage;
+        if ($start > 0 && $this->data()->getBlogPosts()->count() <= $start) {
+            return $this->httpError(404, 'The requested page could not be found.');
+        }
+        $link = $this->data()->Link();
+        return $this->redirect(Director::absoluteURL($start ? Controller::join_links($link, '?start=' . $start) : $link), 301);
+    }
+
     /** True on a category, tag, date or author view; false on the plain index. */
     public function IsArchiveView(): bool
     {

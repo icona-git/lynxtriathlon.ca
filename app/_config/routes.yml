@@ -18,3 +18,20 @@ After:
 SilverStripe\Control\Director:
   rules:
     'search': App\Control\SearchController
+    # Old WordPress addresses (checklist step 7). These first segments are reserved: a page given one of them as
+    # its URL segment would never be reached.
+    #   /wp-content/uploads/<path>  301 to the file that stands for it, 404 if unpublished (WordPressUploadsController)
+    #   /category/<slug>/, /tag/<slug>/  301 to the blog term of that name; /feed/ 301 to the blog's RSS feed
+    #     (WordPressRedirectController)
+    # Date archives (/2019/08/) are in DatedPostModelAsController, /blog/page/N/ in CustomBlogController, and old
+    # page addresses in CMS > Redirects (vendor/bin/sake tasks:seed-redirects).
+    'wp-content/uploads': App\Control\WordPressUploadsController
+    'category':
+      Controller: App\Control\WordPressRedirectController
+      Kind: category
+    'tag':
+      Controller: App\Control\WordPressRedirectController
+      Kind: tag
+    'feed':
+      Controller: App\Control\WordPressRedirectController
+      Kind: feed

@@ -7,6 +7,11 @@ use Override;
 use SilverStripe\CMS\Controllers\ContentController;
 use SilverStripe\CMS\Controllers\ModelAsController;
 use SilverStripe\CMS\Model\SiteTree;
+use SilverStripe\Control\Controller;
+use SilverStripe\Control\Director;
+use SilverStripe\Control\HTTPRequest;
+use SilverStripe\Control\HTTPResponse;
+use SilverStripe\Control\HTTPResponse_Exception;
 
 /**
  * The CMS's catch-all page router, taught the WordPress post address /YYYY/MM/DD/slug/.
@@ -18,7 +23,9 @@ use SilverStripe\CMS\Model\SiteTree;
  * the stock router unchanged.
  *
  * A year path either resolves to a viewable post (CustomBlogPost::findByDatedPath(): exact zero-padded
- * date in America/Edmonton, exact slug) and is served there directly, with no redirect, or answers 404.
+ * date in America/Edmonton, exact slug) and is served there directly, with no redirect; or is a WordPress
+ * date archive (/YYYY/, /YYYY/MM/, /YYYY/MM/DD/) and answers a 301 to the blog's archive of that period
+ * (archiveLink()); or answers 404.
  */
 class DatedPostModelAsController extends ModelAsController
 {
@@ -38,6 +45,10 @@ class DatedPostModelAsController extends ModelAsController
             (string) $request->param('OtherID')
         );
         if (!$post) {
+            $archive = $this->archiveLink($year, $request);
+            if ($archive !== null) {
+                throw new HTTPResponse_Exception(HTTPResponse::create()->redirect(Director::absoluteURL($archive), 301));
+            }
             $this->httpError(404, 'The requested page could not be found.');
         }
 
@@ -49,6 +60,36 @@ class DatedPostModelAsController extends ModelAsController
             $request->shift();
         }
         return ModelAsController::controller_for($post);
+    }
+
+    /**
+     * WordPress's date archives, /YYYY/, /YYYY/MM/ and /YYYY/MM/DD/, each optionally followed by page/N/: the
+     * blog's archive of the same period (/blog/archive/YYYY/MM/DD/, ?start= for a later page), or null when that
+     * archive lists no post, or not that many, which is when WordPress answered 404 too. The footer's Archives
+     * list on the WordPress site linked the monthly ones from every page.
+     */
+    private function archiveLink(string $year, HTTPRequest $request): ?string
+    {
+        if ($request->getExtension()
+            || !preg_match('#^(?:(\d{1,2})(?:/(\d{1,2}))?)?(?:(?:^|/)page/([1-9]\d{0,4}))?$#', $request->remaining(), $m)) {
+            return null;
+        }
+        $month = (int) ($m[1] ?? 0);
+        $day = (int) ($m[2] ?? 0);
+        $page = (int) ($m[3] ?? 0);
+        if ((($m[1] ?? '') !== '' && ($month < 1 || $month > 12)) || ($day && !checkdate($month, $day, (int) $year))) {
+            return null;
+        }
+        $blog = WordPressRedirectController::blog();
+        if (!$blog) {
+            return null;
+        }
+        $start = $page > 1 ? ($page - 1) * (int) $blog->PostsPerPage : 0;
+        if ($blog->getArchivedBlogPosts((int) $year, $month ?: null, $day ?: null)->count() <= $start) {
+            return null;
+        }
+        $link = Controller::join_links($blog->Link('archive'), $year, $month ? sprintf('%02d', $month) : '', $day ? sprintf('%02d', $day) : '');
+        return $start ? Controller::join_links($link, '?start=' . $start) : $link;
     }
 
     /** A real top-level page called "2018" keeps its address. Same lookup as ModelAsController. */

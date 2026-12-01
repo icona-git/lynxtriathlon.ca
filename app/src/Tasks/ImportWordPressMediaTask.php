@@ -5,6 +5,7 @@ namespace App\Tasks;
 use App\Import\WordPressDump;
 use App\Import\WordPressMedia;
 use App\Models\HomeSlide;
+use App\Models\WordPressUpload;
 use App\Pages\CustomBlogPost;
 use App\Pages\RaceListPage;
 use RuntimeException;
@@ -32,7 +33,10 @@ use Symfony\Component\Console\Input\InputOption;
  *   [file_link] shortcodes. A referenced file the library import did not cover (an image's unedited original,
  *   an upload whose attachment was deleted) is imported when first met;
  * - gives the four home slides their photos (`itrans_slideN_image` in the theme settings) and each post its
- *   featured image (`_thumbnail_id`).
+ *   featured image (`_thumbnail_id`);
+ * - records, for every file in the backup's uploads folder, the imported file its old address
+ *   /wp-content/uploads/<path> now stands for (App\Models\WordPressUpload, read by
+ *   App\Control\WordPressUploadsController). A re-run records new paths and corrects changed ones.
  *
  * Rules, as the step 5 import:
  * - Everything is written to the draft stage. Every file it makes carries a SeedKey: wp-attachment-<id> for
@@ -143,7 +147,8 @@ class ImportWordPressMediaTask extends BuildTask
         $this->library = [];
         $this->uploads = $uploads;
         $this->update = $update;
-        $this->counts = ['created' => 0, 'replaced' => 0, 'kept' => 0, 'records' => 0, 'references' => 0, 'slides' => 0, 'featured' => 0, 'published' => 0];
+        $this->counts = ['created' => 0, 'replaced' => 0, 'kept' => 0, 'records' => 0, 'references' => 0, 'slides' => 0, 'featured' => 0, 'published' => 0,
+            'addresses' => 0, 'addressesWritten' => 0, 'addressesUnmatched' => 0];
 
         if (!SiteTree::get()->filter('SeedKey:StartsWith', ImportWordPressTask::KEY_PREFIX . 'page-')->exists()) {
             throw new RuntimeException('no pages from the WordPress import are here. Run "vendor/bin/sake tasks:import-wordpress" first. Nothing changed.');
@@ -179,7 +184,7 @@ class ImportWordPressMediaTask extends BuildTask
         $changed = []; // record ID => [record, published with no unpublished changes before this run]
         $fileFor = function (array $resolved) use ($media, $log): ?array {
             $source = $resolved['source'];
-            $key = $this->keyBySource[$source] ?? self::UPLOAD_KEY . substr(sha1($source), 0, 12);
+            $key = $this->keyFor($source);
             $title = $resolved['attachment'] !== null && $source === ($this->library[$resolved['attachment']] ?? null)
                 ? $media->attachment($resolved['attachment'])['title'] : '';
             $file = $this->file($source, $key, $title, $log);
@@ -215,6 +220,10 @@ class ImportWordPressMediaTask extends BuildTask
             $this->note($note);
         }
 
+        // 4. Old file addresses: every file in the backup's uploads folder, and the imported file that now stands
+        // for it, so /wp-content/uploads/<path> can answer (App\Control\WordPressUploadsController).
+        $this->recordOldAddresses($media);
+
         $files = File::get()->filter('SeedKey:StartsWith', [self::ATTACHMENT_KEY, self::UPLOAD_KEY]);
         if ($publish) {
             foreach ($files as $file) {
@@ -239,10 +248,97 @@ class ImportWordPressMediaTask extends BuildTask
         return sprintf('%d files imported, %d replaced, %d already there (skipped; --update replaces changed ones); '
             . '%d upload references rewritten in %d pages and posts; %d slide photos, %d featured images; '
             . '%d pages, posts and slides published%s; %d of the %d files are published, %d unpublished '
-            . '(used only by drafts, or by nothing)',
+            . '(used only by drafts, or by nothing); %d old file addresses recorded (%d new or changed), %d with no '
+            . 'imported file',
             $this->counts['created'], $this->counts['replaced'], $this->counts['kept'], $this->counts['references'],
             $this->counts['records'], $this->counts['slides'], $this->counts['featured'], $this->counts['published'],
-            $publish ? '' : ' (run with --publish to publish)', $live, $total, $total - $live);
+            $publish ? '' : ' (run with --publish to publish)', $live, $total, $total - $live,
+            $this->counts['addresses'], $this->counts['addressesWritten'], $this->counts['addressesUnmatched']);
+    }
+
+    // --- Old file addresses ------------------------------------------------------------------------
+
+    /**
+     * Records, for every file in the backup's year folders, the imported file its old address now stands for
+     * (App\Models\WordPressUpload). Only looks files up, never imports one:
+     * - the file WordPressMedia::resolve() names for the path (its attachment's file for a -WxH copy, a -scaled
+     *   original or a HEIC; an edited image's unedited original where that was imported);
+     * - else the file of the attachment the path belongs to (a crop, or an unedited original nothing showed);
+     * - else nothing, and the address answers 404: a file that was not imported (over 20 MB, a HEIC with no JPEG
+     *   copy, an upload no attachment owns and no page used).
+     * A path recorded before is updated only when it now stands for another file; nothing is deleted.
+     * Whether the old address redirects is decided at request time by the file: only a published file does.
+     */
+    private function recordOldAddresses(WordPressMedia $media): void
+    {
+        $notesBefore = count($media->notes);
+        $existing = [];
+        foreach (WordPressUpload::get() as $row) {
+            $existing[$row->PathHash] = $row;
+        }
+        $unmatched = [];
+        foreach ($this->uploadPaths() as $path) {
+            $resolved = $media->resolve($path);
+            $file = $resolved ? $this->existingFile($this->keyFor($resolved['source'])) : null;
+            if (!$file && $resolved && $resolved['attachment'] !== null) {
+                $library = $this->library[$resolved['attachment']] ?? null;
+                $file = $library !== null ? $this->existingFile($this->keyFor($library)) : null;
+            }
+            if (!$file) {
+                $unmatched[] = $path;
+                continue;
+            }
+            $this->counts['addresses']++;
+            $hash = WordPressUpload::hashPath($path);
+            $row = $existing[$hash] ?? null;
+            if ($row && $row->Path === $path && (int) $row->FileID === (int) $file->ID) {
+                continue;
+            }
+            $row ??= WordPressUpload::create();
+            $row->Path = $path;
+            $row->PathHash = $hash;
+            $row->FileID = $file->ID;
+            $row->write();
+            $this->counts['addressesWritten']++;
+        }
+        // resolve() notes why a file cannot be imported; the library and content steps already said so.
+        array_splice($media->notes, $notesBefore);
+        $this->counts['addressesUnmatched'] = count($unmatched);
+        foreach (array_slice($unmatched, 0, 20) as $path) {
+            $this->note("old address /wp-content/uploads/{$path} has no imported file; it answers 404");
+        }
+        if (count($unmatched) > 20) {
+            $this->note(sprintf('... and %d more old addresses with no imported file', count($unmatched) - 20));
+        }
+    }
+
+    /** @return list<string> every file under the uploads folder's year folders, as a path under it, sorted */
+    private function uploadPaths(): array
+    {
+        $paths = [];
+        foreach (glob($this->uploads . '/[12][0-9][0-9][0-9]', GLOB_ONLYDIR) ?: [] as $year) {
+            $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($year, \FilesystemIterator::SKIP_DOTS));
+            foreach ($files as $item) {
+                $path = substr($item->getPathname(), strlen($this->uploads) + 1);
+                if ($item->isFile() && !$item->isLink() && !preg_match('#(^|/)\.#', $path)) {
+                    $paths[] = $path;
+                }
+            }
+        }
+        sort($paths, SORT_STRING);
+        return $paths;
+    }
+
+    /** The SeedKey of the file that stands for a source path. */
+    private function keyFor(string $source): string
+    {
+        return $this->keyBySource[$source] ?? self::UPLOAD_KEY . substr(sha1($source), 0, 12);
+    }
+
+    /** The file with this key, if this or an earlier run imported it. */
+    private function existingFile(string $key): ?File
+    {
+        return $this->files[$key] ?? File::get()->filter('SeedKey', $key)->first();
     }
 
     // --- Reading -----------------------------------------------------------------------------------

@@ -20,7 +20,8 @@ linkfield, googlesitemaps, SEO module, redirects (silverstripe/redirectedurls). 
 - **Same look as the WordPress site.** Layout, homepage slider, Open Sans headings, 16px body, colours and
   the footer lists (search, recent posts, archives, categories) follow the old `i-max` theme. No redesign.
 - **Blog posts keep their dated addresses**, `/YYYY/MM/DD/post-slug/`, with no redirect. Every row of the
-  URL inventory must resolve.
+  URL inventory must resolve, and every other old WordPress address redirects (section "Old WordPress
+  addresses").
 - **Drafts stay drafts.** Content that was unpublished in WordPress is imported unpublished. Nothing
   publishes it.
 - **Navigation is the page tree** in page order, as it was: there was never a hand-built menu.
@@ -242,7 +243,7 @@ WP Engine backup (`wp-content/mysql.sql` in the zip in the folder above this rep
 Category and tag archive addresses: the blog module rebuilds a category's URL segment from its name every time
 a post using it is saved, so segments follow names, not WordPress slugs. Only "Strength & Functional Movement"
 differs (`strength-and-functional-movement`, WordPress `strength-functional-movement`). The old `/category/`
-and `/tag/` addresses are redirected by name in step 7.
+and `/tag/` addresses are redirected by name (section "Old WordPress addresses").
 
 The editor keeps what this content uses: `app/_config.php` adds `u`, `iframe`, `video` and `source` to
 TinyMCE's allowed elements, so saving an old post does not strip its underlines or players.
@@ -328,6 +329,74 @@ ddev exec vendor/bin/sake tasks:import-wordpress-media --dump=/tmp/wp-import/mys
   attachment meta keys and the theme settings, and prints only file paths and titles.
 
 Checks: PHPUnit `WordPressMediaTest`, `ImportWordPressMediaTest`.
+
+## Old WordPress addresses
+
+Checklist step 7: every address the WordPress site answered keeps working. Each answers a 301 (permanent), in one
+hop, to the page that now holds it:
+
+| Old address | Now | Where |
+|---|---|---|
+| `/wp-content/uploads/<path>` | the file under `/assets/Uploads/`, if it is published; else 404 | `WordPressUploadsController` |
+| `/category/<slug>/`, `/tag/<slug>/` (and `/page/N/`, `/feed/` after them) | `/blog/category/<segment>/`, `/blog/tag/<segment>/` (`?start=`, `rss/`) | `WordPressRedirectController` |
+| `/feed/` | `/blog/rss/` | `WordPressRedirectController` |
+| `/2019/`, `/2019/08/`, `/2019/08/12/` (and `/page/N/`) | `/blog/archive/2019/08/...` if that period has a post; else 404 | `DatedPostModelAsController` |
+| `/blog/page/N/` | `/blog/?start=...`; past the last page, 404 | `CustomBlogController` |
+| `/home/` | `/` | the framework itself |
+| `/events/camps/`, `/events/join-us/`, `/events/races/`, `/community/`, `/consultations/` | Training Camp, Race Listings, Race Listings, Partners, Swim Services (Dave, 2026-11-30) | CMS > Redirects, from `app/seed/redirects.yml` |
+
+- **File addresses.** The media import records, for every file in the backup's uploads folder (5,531 on the
+  2026-11-30 backup), the imported file it now stands for: the `WordPressUpload` table, filled from
+  `WordPressMedia::resolve()`, so WordPress's `-WxH` copies, `-scaled` originals, edited images, HEIC photos and the
+  renamed files all find their file. The address redirects only while that file is published and viewable, and
+  answers 404 otherwise, exactly like the file's own address (Dave, 2026-11-30: files not on the live site stay
+  unpublished). On the 2026-11-30 backup: 3,459 addresses redirect, 2,071 answer 404 (their file is unpublished),
+  and `2026/08/volunteer.zip` (not imported) answers 404. Without the table, a file at WordPress's own path
+  (643 of the 652 library files) still answers. Not CMS > Redirects: 5,500 records editors would wade through,
+  and its redirect to an unpublished file falls back to the home page instead of a 404. Not a server rewrite:
+  only the CMS knows whether a file is published.
+- **Categories and tags are matched by name.** The blog rebuilds a term's URL segment from its name on every post
+  save, so the old WordPress slug is made from the name again (`App\Import\WordPressSlug`, a port of WordPress's
+  `sanitize_title()`, checked against all 63 terms in the inventory). Renaming a term in the CMS ends its old
+  WordPress address (it answers 404); a term made later answers at `/category/<its segment>/` too.
+- **Date archives count on the club's clock.** `CustomBlog::getArchivedBlogPosts()` counts a post's date in
+  America/Edmonton, like its address, the footer's Archives list and the WordPress site; the blog module counted
+  the stored UTC date, so evening posts were listed under the next day (and on a month's last day, the next month).
+- **Old page addresses** are CMS > Redirects records pointing at pages, so they follow a renamed page and an
+  editor can change them; like every redirect there, they act only when no page answers. The seed never changes a
+  redirect that exists.
+- These first segments are reserved, because WordPress used them: a page with the URL segment `category`, `tag`,
+  `feed` or `wp-content` would never be reached (`app/_config/routes.yml`).
+
+Run it locally after the media import (which fills the file address table: running it again on an imported site
+changes nothing else), then seed the page redirects:
+
+```bash
+cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
+ddev exec vendor/bin/sake tasks:import-wordpress-media --dump=/tmp/wp-import/mysql.sql --uploads=/tmp/wp-import/wp-content/uploads --publish
+ddev exec vendor/bin/sake tasks:seed-redirects
+```
+
+The walk requests every inventory address, the other redirects above and every monthly archive (whose posts must be
+exactly the inventory's for that month). Given a list of upload paths, it also requests every old file address
+(about four minutes):
+
+```bash
+cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
+bash scripts/check-wp-urls.sh
+```
+
+```bash
+cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
+ddev exec 'cd /tmp/wp-import/wp-content/uploads && find 20* -type f | sort' > silverstripe-cache/wp-upload-paths.txt
+bash scripts/check-wp-urls.sh "" "" silverstripe-cache/wp-upload-paths.txt
+```
+
+Checks: PHPUnit `WordPressRedirectsTest` (and the file address table in `ImportWordPressMediaTest`), then the walk.
+
+**On a server:** the web server must hand a request for a missing file to PHP, or old file addresses answer the web
+server's own 404. Plesk's default (nginx in front of Apache, "Smart static files processing") does; "Serve static
+files directly by nginx" would not. Probe one old address of a published file on staging: it must answer 301.
 
 ## First deploy on a server
 
