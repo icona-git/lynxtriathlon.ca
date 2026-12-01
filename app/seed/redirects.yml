@@ -1,0 +1,22 @@
+# Old addresses that content on the WordPress site links to but that no page answers any more: the import could
+# not resolve them (repo README, "The WordPress import"). vendor/bin/sake tasks:seed-redirects turns each into a
+# CMS > Redirects record pointing at the page (not a typed path), so it follows the page if the page is renamed.
+# A redirect acts only when the address would otherwise answer 404.
+#
+# Targets ruled by Dave, 2026-11-30.
+redirects:
+  # "LYNX / Doctrine Training Camp", in two published posts; "The Camps area" on the draft Events page.
+  - from: /events/camps/
+    to: /training-camp/
+  # "The Join Us area has details for upcoming local events", on the draft Events page only.
+  - from: /events/join-us/
+    to: /race-listings/
+  # "The Races area lists popular triathlon, swim ... races", on the draft Events page only.
+  - from: /events/races/
+    to: /race-listings/
+  # "We cherish our relationships with other local businesses", in the post "Happy Birthday LYNX Triathlon!".
+  - from: /community/
+    to: /partners/
+  # "During video analysis sessions", in the post "The Generator Studio is a Game Changer".
+  - from: /consultations/
+    to: /swim-services/

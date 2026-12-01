@@ -99,12 +99,18 @@ class BlogDatedUrlTest extends FunctionalTest
             '/2026/11/24/nice-70-3/extra/', // nothing lives under a post
             '/2026/1/24/nice-70-3/',       // WordPress always zero-padded
             '/2026/02/30/nice-70-3/',      // no such date
-            '/2026/11/24/',                // date archives are not part of this site
-            '/2026/11/',
-            '/2026/',
+            '/2026/11/25/',                // a date archive with no post that day on the club's clock
+            '/2026/10/',
+            '/2025/',
             '/0000/00/00/nice-70-3/',
         ] as $path) {
             $this->assertSame(404, $this->get($path)->getStatusCode(), $path);
+        }
+        // Date archives that hold the post redirect to the blog's (WordPressRedirectsTest has the rest).
+        foreach (['/2026/11/24/' => '/blog/archive/2026/11/24/', '/2026/11/' => '/blog/archive/2026/11/', '/2026/' => '/blog/archive/2026/'] as $path => $target) {
+            $response = $this->get($path);
+            $this->assertSame(301, $response->getStatusCode(), $path);
+            $this->assertSame($target, parse_url($response->getHeader('Location'), PHP_URL_PATH), $path);
         }
     }
 
