@@ -1,9 +1,10 @@
 <%-- The banner slider (the old theme's imax_ibanner_slider, "max-19" overlay: text bottom left over a dark
      fade). js/src/imax-slider.js turns the .nx-slider blocks into the carousel; the data attributes are the
-     settings the WordPress site ran with (6 s per slide, full window height less 260px, parallax on). --%>
+     settings the WordPress site ran with (full window height less 260px, parallax on), except the speed: 4 s per
+     slide, where WordPress used 6 s (Dave, 2026-12-01: "a little quicker"). --%>
 <% if $SliderSlides %>
 <div class="ibanner nxs-max19 left">
-	<div id="da-slider" class="da-slider" data-slider-speed="6000" data-slider-height="100" data-slider-reduct="260" data-slider-parallax="1">
+	<div id="da-slider" class="da-slider" data-slider-speed="4000" data-slider-height="100" data-slider-reduct="260" data-slider-parallax="1">
 		<% loop $SliderSlides %>
 		<div class="nx-slider">
 			<div class="da-img" style="background-image: url('{$SlideImage.URL}');"></div>
