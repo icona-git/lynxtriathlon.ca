@@ -27,7 +27,7 @@ use SilverStripe\SiteConfig\SiteConfig;
  *  - rel=canonical             self-referencing, query string stripped (?start=N kept for pagination)
  *  - Open Graph + Twitter Card tags with a guarded share image
  *  - noindex on thin blog listings (tag and date-archive views)
- *  - JSON-LD enrichment        updateSchemaGraph(): LegalService organisation, Person, Service,
+ *  - JSON-LD enrichment        updateSchemaGraph(): business node (business_type: SportsClub here), Person, Service,
  *                              BlogPosting, FAQPage, breadcrumb names fixed to plain page titles
  *  - manual SchemaJson field   still replaces the generated graph entirely (legacy behaviour)
  *
@@ -37,6 +37,12 @@ class SEOMetaExtension extends Extension
 {
     /** schema.org type of the site-wide business node. The starter's default, LegalService, is for law firms. */
     private static $business_type = 'LegalService';
+
+    /** The business node's name. Empty = the site title (Settings > Title), which the WebSite node always uses. */
+    private static $business_name = '';
+
+    /** Profile URLs added to the business node's sameAs after the Settings ones (no header icon is drawn for these). */
+    private static $same_as = [];
 
     /** Populated from app/_config/seo.yml. Feeds the business node's areaServed and every Service node. */
     private static $area_served = [];
@@ -341,7 +347,7 @@ class SEOMetaExtension extends Extension
             switch ($type) {
                 case 'Organization':
                     $orgId = $node['@id'] ?? $orgId;
-                    $node = $this->businessNode($node, $siteConfig, $base);
+                    $node = $this->businessNode($node, $siteConfig, $base, $language);
                     break;
                 case 'WebSite':
                     $node['inLanguage'] = $language;
@@ -384,12 +390,25 @@ class SEOMetaExtension extends Extension
         $graph['@graph'] = array_values($nodes);
     }
 
-    private function businessNode(array $node, SiteConfig $siteConfig, string $base): array
+    private function businessNode(array $node, SiteConfig $siteConfig, string $base, string $language): array
     {
         $type = trim((string) Config::inst()->get(self::class, 'business_type'));
         $node['@type'] = $type !== '' ? $type : 'LegalService';
-        $node['name'] = (string) $siteConfig->Title;
+        $name = trim((string) Config::inst()->get(self::class, 'business_name'));
+        $node['name'] = $name !== '' ? $name : (string) $siteConfig->Title;
         $node['url'] = $base;
+
+        // The SEO module adds the logo (Settings > Logo) as an ImageObject with a root-relative URL, the PHP
+        // locale and the site title as caption. Schema URLs must be absolute.
+        if (isset($node['logo']) && is_array($node['logo'])) {
+            foreach (['url', 'contentUrl'] as $key) {
+                if (!empty($node['logo'][$key])) {
+                    $node['logo'][$key] = Director::absoluteURL((string) $node['logo'][$key]);
+                }
+            }
+            $node['logo']['inLanguage'] = $language;
+            $node['logo']['caption'] = $node['name'];
+        }
         $this->addIfNotEmpty($node, 'telephone', $siteConfig->Phone);
         $this->addIfNotEmpty($node, 'faxNumber', $siteConfig->Fax);
         $this->addIfNotEmpty($node, 'email', $siteConfig->Email);
@@ -420,13 +439,13 @@ class SEOMetaExtension extends Extension
             ];
         }
 
-        $sameAs = array_values(array_filter(array_map('trim', [
+        $sameAs = array_values(array_unique(array_filter(array_map('trim', array_merge([
             (string) $siteConfig->SEOSocialFacebook,
             (string) $siteConfig->SEOSocialInstagram,
             (string) $siteConfig->SEOSocialLinkedin,
             (string) $siteConfig->SEOSocialTwitter,
             (string) $siteConfig->YouTubeURL,
-        ]), static fn ($v) => $v !== ''));
+        ], array_map('strval', (array) Config::inst()->get(self::class, 'same_as')))), static fn ($v) => $v !== '')));
         if ($sameAs) {
             $node['sameAs'] = $sameAs;
         } else {
