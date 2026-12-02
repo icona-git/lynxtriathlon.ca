@@ -4,7 +4,6 @@ namespace App\Extensions;
 use SilverStripe\Core\Extension;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\TextField;
-use SilverStripe\Forms\TextareaField;
 use SilverStripe\Forms\FieldGroup;
 use SilverStripe\Assets\Image;
 use SilverStripe\AssetAdmin\Forms\UploadField;
@@ -58,14 +57,9 @@ class MySiteConfig extends Extension
                 ->setDescription('Full URL. Shown in the footer and in the site schema alongside the social links above.'),
         ]);
 
-        $fields->addFieldsToTab('Root.ContactBanner', [
-            TextField::create('BookingBannerTitle', 'Heading')
-                ->setDescription('The contact banner sits above the footer on most pages. Its phone, email and address come from Contact Info. An empty field hides its line.'),
-            TextareaField::create('BookingBannerBody', 'Text under the heading')->setRows(2),
-            TextField::create('BookingBannerButtonText', 'Button label')
-                ->setDescription('The button links to the page whose URL is /contact/ and shows only when that page exists.'),
-            TextareaField::create('BookingBannerDisclaimer', 'Disclaimer')->setRows(3)
-                ->setDescription('Shown in small print under the button. Use the firm\'s approved wording exactly.'),
-        ]);
+        // No ContactBanner tab on this site. The starter's contact banner (App\Includes\BookingBanner) prints only on
+        // the law-firm page types TopLevelPage, PracticeAreaPage and PersonPage, which no Lynx page uses and which
+        // "Add new page" does not offer (mysite.yml), so anything typed in that tab showed nowhere (Dave, 2026-12-02).
+        // The BookingBanner* columns above stay, empty, so the database needs no change.
     }
 }
