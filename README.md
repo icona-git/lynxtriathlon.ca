@@ -78,6 +78,8 @@ What differs from the WordPress page, on purpose:
   Width" template.
 - **Menu.** The header lists top-level pages in page-tree order, each with its child pages. A new page is in
   the menu unless "Show in Main Menu" is unticked (Settings tab).
+- **Settings** (left menu) has no ContactBanner tab: the starter's contact banner prints only on its law-firm
+  page types, which this site does not use. The `BookingBanner*` columns stay in the database, empty.
 - **Race Listings** is a `RaceListPage`. The Races tab holds one record per race: name, first day, last day,
   type, distances, location, organizer and web address. The page sorts races under year and month headings
   and drops a race the day after its last day. Past races stay in the tab, marked "Hidden (past)". "Date as
