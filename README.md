@@ -114,6 +114,12 @@ drafts.
   merge fields, so without it "Mary's" arrived as "Mary&#039;s".
 - Locally every message lands in Mailpit (`ddev mailpit`). PHPUnit `ContactFormTest` submits the form (without
   the reCAPTCHA field) and checks the email.
+- **The spam check's log:** every submission writes one line, `spam-protection: captcha check ... ok=true|false
+  ... google={"success":...,"score":...}`, to `spam-protection.log` in the project root (outside `public/`, so no
+  visitor can fetch it; ignored by git). Read it there: `ddev exec tail spam-protection.log` locally, `prod-app/` on
+  the server. It went to PHP's `error_log()` until 2 Dec 2026, which the server's Apache log showed as
+  `proxy_fcgi:error` lines. If the file cannot be written, the line still goes to `error_log()`
+  (`SpamProtectionFieldValidator.log_file`; `SpamProtectionLogTest`).
 - While the form is open, userforms' script asks for `UserDefinedFormController/ping` every 3 minutes to keep
   the visitor's session alive. The site prints no `<base>` tag, so that is `/contact-us/UserDefinedFormController/ping`;
   a `url_handlers` line in `app/_config/extensions.yml` sends it to the form's `ping` action, which answers `1`
@@ -431,6 +437,10 @@ files directly by nginx" would not. Probe one old address of a published file on
   `WebPage` (`ContactPage` for the contact page, `CollectionPage` for the blog), a breadcrumb, and on posts a
   `BlogPosting`.
 - **Share image**: a page with no image of its own (hero, featured image) shares the logo (`og:image`).
+- **The SEO module's words in the CMS**: its script asks for `client/lang/en-CA/` (the CMS's `<html lang>`) and
+  `en-US/` (its fallback) `translation.json`; the module ships only `en` and `de`. A rewrite in `public/.htaccess`
+  serves the `en` file at both addresses, so the browser console shows no 404 for them (`SeoTranslationRewriteTest`
+  checks the rule; Apache applies it, on Bertha too, because nginx hands it missing files).
 
 Checks: PHPUnit `SeoTrackingTest`.
 

@@ -3,6 +3,7 @@
 namespace App\Forms;
 
 use SilverStripe\Control\Controller;
+use SilverStripe\Control\Director;
 use SilverStripe\Core\Validation\ValidationResult;
 use SilverStripe\Forms\FormField;
 use SilverStripe\Forms\Validation\Validator;
@@ -50,6 +51,15 @@ use UndefinedOffset\NoCaptcha\Forms\NocaptchaField;
  */
 class SpamProtectionFieldValidator extends Validator
 {
+    /**
+     * Where the "spam-protection:" line for each submission goes: a file of its own, relative to the project root
+     * unless absolute. The project root is outside public/, so no visitor can fetch it. The line used to go to PHP's
+     * error_log(), which Apache on the server wrote into the domain's error log as a "proxy_fcgi:error" line, as if
+     * every contact message were an error; SS_ERROR_LOG cannot take it instead, because the framework's file handler
+     * for it keeps WARNING and above. If this file cannot be written, the line still goes to error_log().
+     */
+    private static string $log_file = 'spam-protection.log';
+
     public function php($data)
     {
         if (!isset($this->form)) {
@@ -100,7 +110,7 @@ class SpamProtectionFieldValidator extends Validator
         // hidden field (a client-side failure); a long token Google still rejects means the
         // site/secret pair is wrong at Google's end. Length only -- never the token.
         $token = Controller::curr()?->getRequest()?->requestVar('g-recaptcha-response');
-        error_log(sprintf(
+        $this->writeLog(sprintf(
             'spam-protection: captcha check fields=%d names=%s mechanism=%s ok=%s token_len=%d google=%s',
             count($spamFields),
             implode(',', $names),
@@ -129,6 +139,19 @@ class SpamProtectionFieldValidator extends Validator
             ValidationResult::TYPE_ERROR
         );
         return false;
+    }
+
+    /** One line, with the time in UTC, to log_file; to error_log() if that cannot be written. */
+    protected function writeLog(string $line): void
+    {
+        $file = trim((string) static::config()->get('log_file'));
+        if ($file !== '' && !str_starts_with($file, '/')) {
+            $file = Director::baseFolder() . '/' . $file;
+        }
+        $entry = '[' . gmdate('Y-m-d H:i:s') . ' UTC] ' . $line . "\n";
+        if ($file === '' || @file_put_contents($file, $entry, FILE_APPEND | LOCK_EX) === false) {
+            error_log($line);
+        }
     }
 
     /**

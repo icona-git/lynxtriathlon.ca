@@ -40,6 +40,11 @@ ErrorDocument 500 /assets/error-500.html
     RewriteRule composer\.(json|lock) - [F,L,NC]
     RewriteRule (error|silverstripe|debug)\.log - [F,L,NC]
 
+    # The SEO module's CMS script (syntro/silverstripe-seo) asks for its words in the CMS's language, en-CA (from
+    # <html lang>), and in its fallback, en-US. The module ships only en and de, so both answered 404 in the
+    # browser console. Serve its English file at both addresses. (lynxtriathlon.ca, 2026-12-02)
+    RewriteRule ^_resources/vendor/syntro/silverstripe-seo/client/lang/en-(CA|US)/translation\.json$ _resources/vendor/syntro/silverstripe-seo/client/lang/en/translation.json [L]
+
     # Process through SilverStripe if no file with the requested name exists.
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule .* index.php
