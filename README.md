@@ -312,6 +312,11 @@ rewritten in 160 pages and posts, the 4 slide photos and 15 featured images.
 - **Slides, featured images and the logo**: each slide gets its photo from the theme settings, each post its
   WordPress featured image, and Settings > Logo the organization logo from Yoast's settings (`company_logo`). With
   `--publish` the logo file is published too: WordPress printed it in every page's schema.
+- **Alt text of featured images** is the image's Title (Files), or empty when the Title is only the file name, such
+  as `IMG_0035` from `IMG_0035.jpg` (Dave, 2026-12-02; `$FeaturedImage.AltFromTitle`, `ImageAltTextExtension`). An
+  empty alt is what WordPress printed for all 15: their WordPress alt text was empty. On 2 Dec 2026, 14 of the 15
+  print `alt=""`; "From Lakes to Oceans" prints `alt="Screenshot"`, its image's Title. Slides have no alt: they are
+  CSS backgrounds. Images inside page text keep the alt the insert-media dialog gives them.
 - **Publishing**: with `--publish`, a page, post or slide this run changed is published again only if it had no
   unpublished changes before, and publishing it publishes the files it uses: a page owns the files in its text, a
   post its featured image, a slide its photo. A draft stays a draft, and a file that only drafts use, or that

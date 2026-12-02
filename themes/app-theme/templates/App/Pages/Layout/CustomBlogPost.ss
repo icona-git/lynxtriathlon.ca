@@ -8,7 +8,7 @@
 				<div class="meta-img">
 				<% if $FeaturedImage.exists %>
 					<div class="entry-thumbnail">
-						<a href="$FeaturedImage.URL" title="$Title.ATT" class="tx-colorbox"><img src="$FeaturedImage.Fill(1200,480).URL" width="1200" height="480" alt="$FeaturedImage.Title.ATT" class="attachment-imax-single-thumb size-imax-single-thumb wp-post-image"></a>
+						<a href="$FeaturedImage.URL" title="$Title.ATT" class="tx-colorbox"><img src="$FeaturedImage.Fill(1200,480).URL" width="1200" height="480" alt="$FeaturedImage.AltFromTitle.ATT" class="attachment-imax-single-thumb size-imax-single-thumb wp-post-image"></a>
 					</div>
 				<% end_if %>
 				</div>
