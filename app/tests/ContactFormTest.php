@@ -109,6 +109,27 @@ class ContactFormTest extends FunctionalTest
         $this->assertSame('one two', PlainTextEmailSubjectExtension::plain("one\r\ntwo"));
     }
 
+    /**
+     * userforms' script pings the relative URL "UserDefinedFormController/ping" every 3 minutes to keep the
+     * visitor's session alive. With no <base> tag that is the page's own address plus that path; it answered 404
+     * until app/_config/extensions.yml mapped it to the form's ping action.
+     */
+    public function testTheKeepAlivePingAnswers(): void
+    {
+        $this->makeContactPage();
+
+        // The script asks without the trailing slash; on the website that is one 301 to the address with it (the
+        // canonical-URL middleware does not run in tests, so both are asked here).
+        foreach (['contact-us/UserDefinedFormController/ping/', 'contact-us/UserDefinedFormController/ping'] as $url) {
+            $response = $this->get($url);
+            $this->assertSame(200, $response->getStatusCode(), $url);
+            $this->assertSame('1', trim((string) $response->getBody()), $url);
+        }
+
+        // The handler matches only that path.
+        $this->assertSame(404, $this->get('contact-us/UserDefinedFormController/')->getStatusCode());
+    }
+
     private function makeContactPage(): ContactPage
     {
         $page = ContactPage::create(['Title' => 'Contact Us', 'URLSegment' => 'contact-us']);

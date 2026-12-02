@@ -27,6 +27,12 @@ SilverStripe\UserForms\Model\UserDefinedForm:
 SilverStripe\UserForms\Control\UserDefinedFormController:
   extensions:
     - App\Extensions\PlainTextEmailSubjectExtension
+  # userforms' script keeps the visitor's session alive while the form is open: every 3 minutes it requests the
+  # relative URL "UserDefinedFormController/ping". This site prints no <base> tag, so from /contact-us/ that is
+  # /contact-us/UserDefinedFormController/ping/, which answered 404 (40 times in the first hours after launch).
+  # This sends it to the form's own ping action, which answers "1".
+  url_handlers:
+    'UserDefinedFormController/ping': 'ping'
 
 # AnchorFill(): a Fill() crop that keeps the left or right side, for Page::HeroImageFill() (HeroFocusX).
 SilverStripe\Assets\Image:
