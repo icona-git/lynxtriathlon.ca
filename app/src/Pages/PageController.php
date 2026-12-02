@@ -13,7 +13,6 @@ namespace {
     use App\Pages\CustomBlogPost;
     use App\Pages\PracticeAreaPage;
     use SilverStripe\Blog\Model\BlogCategory;
-    use SilverStripe\Control\Controller;
     use App\Pages\TopLevelPage;
 
     class PageController extends ContentController
@@ -98,19 +97,8 @@ namespace {
             return $list;
         }
 
-        // --- The footer widget area (on the old site: Search, Recent Posts, Archives, Categories) ----------
-
-        /** Where the search forms send their term: App\Control\SearchController. */
-        public function SearchLink(): string
-        {
-            return Controller::join_links('/', 'search', '/');
-        }
-
-        /** The term being searched for, to refill the search boxes. Empty outside the search page. */
-        public function SearchQuery(): string
-        {
-            return '';
-        }
+        // --- The footer widget area (on the old site: Search, Recent Posts, Archives, Categories; the site has
+        // no search since 2026-12-02) ------------------------------------------------------------------------
 
         /** The site's blog: the first top-level one. Null until it exists. */
         public function SiteBlog(): ?CustomBlog

@@ -1,16 +1,9 @@
-// Small functions.js behaviours: search icon, no-image class, go-to-top button,
-// skip-link focus fix, Gutenberg full-width body class, transparent-title tweak.
+// Small functions.js behaviours: no-image class, go-to-top button, skip-link focus fix,
+// Gutenberg full-width body class, transparent-title tweak. (The theme's search icon is
+// gone with the site search, 2026-12-02.)
 import { ready, tween, fadeIn, fadeOut, reducedMotion } from './imax-util.js';
 
 ready(function () {
-  // Search icon inside every search form.
-  document.querySelectorAll('.search-form').forEach(function (form) {
-    var ico = document.createElement('span');
-    ico.className = 'searchico genericon genericon-search';
-    ico.setAttribute('aria-hidden', 'true');
-    form.appendChild(ico);
-  });
-
   // Posts without a featured image.
   document.querySelectorAll('div.entry-nothumb').forEach(function (el) {
     var parent = el.parentElement;

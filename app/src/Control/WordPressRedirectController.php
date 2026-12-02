@@ -20,9 +20,10 @@ use SilverStripe\Control\HTTPResponse;
  *   /page/N/ after it becomes ?start= (WordPress and the blog both show ten posts a page) and /feed/ the term's
  *   RSS feed.
  * - /feed/, WordPress's site feed, to the blog's RSS feed.
+ * - /search/, with any term after it or in ?s=, to the home page: the site has no search (removed 2026-12-02).
  *
  * Anything else under these addresses answers 404 (and CMS > Redirects still gets its chance at it).
- * The rule's "Kind" option (category, tag or feed) says which address this is.
+ * The rule's "Kind" option (category, tag, feed or search) says which address this is.
  */
 class WordPressRedirectController extends Controller
 {
@@ -42,6 +43,8 @@ class WordPressRedirectController extends Controller
             $target = match ($kind) {
                 'feed' => $this->feedTarget($request),
                 'category', 'tag' => $this->termTarget($kind, $request),
+                // The term is dropped: the home page has nothing to do with it.
+                'search' => '/',
                 default => null,
             };
         }

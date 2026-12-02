@@ -39,10 +39,8 @@
 						<% end_loop %>
 					</ul></div>
 				</nav>
-
-				<div class="topsearch">
-					<% include App\Includes\SearchForm %>
-				</div>
+				<%-- No search box: the site has no search (2026-12-02). The body class nx-no-search
+				     (Page::BodyClasses()) sets the menu flush right, as the old theme did without the box. --%>
 			</div>
 			<div class="clear"></div>
 		</div>
