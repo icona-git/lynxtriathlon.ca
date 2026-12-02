@@ -112,6 +112,10 @@ drafts.
   merge fields, so without it "Mary's" arrived as "Mary&#039;s".
 - Locally every message lands in Mailpit (`ddev mailpit`). PHPUnit `ContactFormTest` submits the form (without
   the reCAPTCHA field) and checks the email.
+- While the form is open, userforms' script asks for `UserDefinedFormController/ping` every 3 minutes to keep
+  the visitor's session alive. The site prints no `<base>` tag, so that is `/contact-us/UserDefinedFormController/ping`;
+  a `url_handlers` line in `app/_config/extensions.yml` sends it to the form's `ping` action, which answers `1`
+  (one 301 to the trailing slash first, as everywhere on the site).
 
 ## Fonts
 
