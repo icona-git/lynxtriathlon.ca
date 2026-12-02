@@ -7,7 +7,7 @@
 			<div class="dateonimg">
 				<span class="pdate">$LocalPublishDate.Format('dd')</span><span class="pmonth">$LocalPublishDate.Format('MMM')/$LocalPublishDate.Format('yy')</span>
 			</div>
-			<img src="$FeaturedImage.Fill(604,270).URL" width="604" height="270" alt="$FeaturedImage.Title.ATT" class="attachment-post-thumbnail size-post-thumbnail wp-post-image" loading="lazy">
+			<img src="$FeaturedImage.Fill(604,270).URL" width="604" height="270" alt="$FeaturedImage.AltFromTitle.ATT" class="attachment-post-thumbnail size-post-thumbnail wp-post-image" loading="lazy">
 		</div>
 	<% else %>
 		<div class="entry-nothumb">

@@ -35,6 +35,8 @@ SilverStripe\UserForms\Control\UserDefinedFormController:
     'UserDefinedFormController/ping': 'ping'
 
 # AnchorFill(): a Fill() crop that keeps the left or right side, for Page::HeroImageFill() (HeroFocusX).
+# AltFromTitle(): the image's Title as alt text, empty when the Title is only the file name (featured images).
 SilverStripe\Assets\Image:
   extensions:
     - App\Extensions\ImageAnchorFillExtension
+    - App\Extensions\ImageAltTextExtension
