@@ -5,10 +5,12 @@ namespace App\Tests;
 use App\Pages\CustomBlog;
 use App\Pages\CustomBlogController;
 use App\Pages\CustomBlogPost;
+use App\Tasks\ImportWordPressTask;
 use SilverStripe\Blog\Model\BlogCategory;
 use SilverStripe\Blog\Model\BlogTag;
 use SilverStripe\Control\Director;
 use SilverStripe\Dev\FunctionalTest;
+use SilverStripe\ORM\DB;
 use SilverStripe\ORM\FieldType\DBDatetime;
 
 /**
@@ -36,7 +38,10 @@ class BlogRssFeedTest extends FunctionalTest
         $draft = CustomBlogPost::create(['Title' => 'Draft', 'ParentID' => $blog->ID, 'PublishDate' => '2026-02-01 18:00:00']);
         $draft->applyWordPressSlug('draft-post');
         $draft->write();
-        $this->makePost($blog, 'Scheduled', 0, DBDatetime::now()->modify('+10 days')->getValue());
+        $future = DBDatetime::now()->modify('+10 days')->getValue();
+        $scheduled = $this->makePost($blog, 'Scheduled', 0, $future);
+        $this->assertSame($future, DB::prepared_query('SELECT "PublishDate" FROM "BlogPost_Live" WHERE "ID" = ?', [$scheduled->ID])->value(),
+            'the scheduled post is published with its future date');
 
         $response = $this->get('/blog/rss/');
         $this->assertSame(200, $response->getStatusCode());
@@ -99,28 +104,36 @@ class BlogRssFeedTest extends FunctionalTest
      * A published post with two paragraphs of text, dated 18:00 UTC (11:00 in Calgary) on that day of January 2026
      * unless $publishDate says otherwise.
      *
+     * Written and published with the blog module's "published before now" filter off (ImportWordPressTask::inDraft,
+     * as the import does). A test has no member and a secured draft site, so the filter is on, and
+     * publishRecursive() reloads the post as a SiteTree and lazy-loads PublishDate through it: a future date is
+     * filtered out of that load, and BlogPost::onBeforePublish() then stamps the post with the current second.
+     * A post meant for next week went live at once, and a feed request one second later listed it.
+     *
      * @param BlogCategory[] $categories
      * @param BlogTag[] $tags
      */
     private function makePost(CustomBlog $blog, string $title, int $day, ?string $publishDate = null, array $categories = [], array $tags = []): CustomBlogPost
     {
-        $slug = strtolower(str_replace(' ', '-', $title));
-        $post = CustomBlogPost::create([
-            'Title' => $title,
-            'ParentID' => $blog->ID,
-            'PublishDate' => $publishDate ?? sprintf('2026-01-%02d 18:00:00', $day),
-            'Content' => "<p>First paragraph of {$slug}.</p><p>Second paragraph of {$slug}.</p>",
-        ]);
-        $post->applyWordPressSlug($slug);
-        $post->write();
-        foreach ($categories as $category) {
-            $post->Categories()->add($category);
-        }
-        foreach ($tags as $tag) {
-            $post->Tags()->add($tag);
-        }
-        $post->publishRecursive();
-        return $post;
+        return ImportWordPressTask::inDraft(function () use ($blog, $title, $day, $publishDate, $categories, $tags) {
+            $slug = strtolower(str_replace(' ', '-', $title));
+            $post = CustomBlogPost::create([
+                'Title' => $title,
+                'ParentID' => $blog->ID,
+                'PublishDate' => $publishDate ?? sprintf('2026-01-%02d 18:00:00', $day),
+                'Content' => "<p>First paragraph of {$slug}.</p><p>Second paragraph of {$slug}.</p>",
+            ]);
+            $post->applyWordPressSlug($slug);
+            $post->write();
+            foreach ($categories as $category) {
+                $post->Categories()->add($category);
+            }
+            foreach ($tags as $tag) {
+                $post->Tags()->add($tag);
+            }
+            $post->publishRecursive();
+            return $post;
+        });
     }
 
     /** @return array<int, array{title: string, link: string, description: string}> */

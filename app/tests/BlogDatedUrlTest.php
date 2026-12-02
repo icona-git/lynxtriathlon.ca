@@ -4,11 +4,13 @@ namespace App\Tests;
 
 use App\Pages\CustomBlog;
 use App\Pages\CustomBlogPost;
+use App\Tasks\ImportWordPressTask;
 use App\Tasks\SeedDevBlogPostsTask;
 use Page;
 use SilverStripe\Control\Director;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Dev\FunctionalTest;
+use SilverStripe\ORM\DB;
 use SilverStripe\ORM\FieldType\DBDatetime;
 
 /**
@@ -144,7 +146,10 @@ class BlogDatedUrlTest extends FunctionalTest
         $draft->write();
         $this->assertSame(404, $this->get('/2020/05/05/draft-post/')->getStatusCode(), 'never published');
 
-        $future = $this->makePost($blog, 'Future', 'future-post', DBDatetime::now()->modify('+10 days')->getValue());
+        $date = DBDatetime::now()->modify('+10 days')->getValue();
+        $future = $this->makePost($blog, 'Future', 'future-post', $date);
+        $this->assertSame($date, DB::prepared_query('SELECT "PublishDate" FROM "BlogPost_Live" WHERE "ID" = ?', [$future->ID])->value(),
+            'the scheduled post is published with its future date');
         [$y, $m, $d] = $future->getURLDateParts();
         $this->assertSame(404, $this->get("/{$y}/{$m}/{$d}/future-post/")->getStatusCode(), 'scheduled, not yet public');
     }
@@ -195,13 +200,19 @@ class BlogDatedUrlTest extends FunctionalTest
         return $blog;
     }
 
+    /**
+     * Written and published with the blog's "published before now" filter off, as the import does: with it on, a
+     * future-dated post is stamped with the current second as it is published (see BlogRssFeedTest::makePost).
+     */
     private function makePost(CustomBlog $blog, string $title, string $wpSlug, string $publishDate): CustomBlogPost
     {
-        $post = CustomBlogPost::create(['Title' => $title, 'ParentID' => $blog->ID, 'PublishDate' => $publishDate]);
-        $post->applyWordPressSlug($wpSlug);
-        $post->write();
-        $post->publishRecursive();
-        return $post;
+        return ImportWordPressTask::inDraft(function () use ($blog, $title, $wpSlug, $publishDate) {
+            $post = CustomBlogPost::create(['Title' => $title, 'ParentID' => $blog->ID, 'PublishDate' => $publishDate]);
+            $post->applyWordPressSlug($wpSlug);
+            $post->write();
+            $post->publishRecursive();
+            return $post;
+        });
     }
 
     private function canonicalPath(HTTPResponse $response): ?string
