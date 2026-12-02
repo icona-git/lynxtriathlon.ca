@@ -1,12 +1,10 @@
 <footer id="colophon" class="site-footer" role="contentinfo">
-	<%-- The old theme's footer widget area, on every page: Search, Recent Posts, Archives, Categories. --%>
+	<%-- The old theme's footer widget area, on every page: Recent Posts, Archives, Categories. Its Search
+	     box is gone with the site search (2026-12-02). --%>
 	<div class="footer-bg clearfix">
 		<div class="widget-wrap">
 			<div id="secondary" class="sidebar-container" role="complementary">
 				<div class="widget-area" id="footer-widgets">
-					<aside id="search-2" class="widget widget_search">
-						<% include App\Includes\SearchForm %>
-					</aside>
 					<% cached 'footer-widgets', $FooterWidgetsCacheKey %>
 					<% if $RecentPosts %>
 					<aside id="recent-posts-2" class="widget widget_recent_entries">

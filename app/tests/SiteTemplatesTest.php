@@ -15,7 +15,7 @@ use SilverStripe\LinkField\Models\SiteTreeLink;
 
 /**
  * The page types built to match the old WordPress theme: the race list (grouping, past races hidden,
- * dates), the home slider, the page shell (menu, title bar, footer lists) and search.
+ * dates), the home slider, the page shell (menu, title bar, footer lists), and that the site has no search.
  *
  *   ddev exec -- env SS_DATABASE_USERNAME=root SS_DATABASE_PASSWORD=root vendor/bin/phpunit
  */
@@ -124,7 +124,7 @@ class SiteTemplatesTest extends FunctionalTest
         $this->assertSame(0, $home->SliderSlides()->count());
 
         $body = $this->get('/')->getBody();
-        $this->assertStringContainsString('<body class="home page nx-wide onecol-blog nx-show-search nx-full-width">', $body);
+        $this->assertStringContainsString('<body class="home page nx-wide onecol-blog nx-no-search nx-full-width">', $body);
         $this->assertStringNotContainsString('id="da-slider"', $body, 'no slider without a slide that has a photo');
         $this->assertSame(1, substr_count($body, '<h1'), 'one h1 on the home page: the site title');
         $this->assertMatchesRegularExpression('#<li class="page_item page_item_has_children"><a href="/about/">About</a>#', $body);
@@ -133,7 +133,7 @@ class SiteTemplatesTest extends FunctionalTest
         $this->assertStringNotContainsString('Not in the menu', $body);
 
         $inner = $this->get('/about/coach-mary/')->getBody();
-        $this->assertStringContainsString('<body class="page nx-wide onecol-blog nx-show-search">', $inner);
+        $this->assertStringContainsString('<body class="page nx-wide onecol-blog nx-no-search">', $inner);
         $this->assertStringContainsString('<h1 class="entry-title">Coach Mary</h1>', $inner);
         $this->assertStringContainsString('current_page_ancestor', $inner);
         $this->assertSame(1, substr_count($inner, '<h1'), 'one h1 on an inner page: the title bar');
@@ -168,41 +168,49 @@ class SiteTemplatesTest extends FunctionalTest
         $this->assertSame(1, substr_count($body, '<h1'));
     }
 
-    // --- Search ------------------------------------------------------------------------------------------
+    // --- No search ---------------------------------------------------------------------------------------
 
-    public function testSearch(): void
+    /**
+     * The site has no search (Dave, 2026-12-02: "It's the safest bet"). No page carries a search box, /search/
+     * and anything under it go to the home page, and WordPress's /?s=term is the home page itself.
+     */
+    public function testThereIsNoSearch(): void
     {
         $home = HomePage::create(['Title' => 'Home', 'URLSegment' => 'home']);
         $home->write();
         $home->publishRecursive();
         $this->makePage('Swim Services', 'swim-services', 0, ['Content' => '<p>Private lessons.</p>']);
-        $this->makePage('Training Camp', 'training-camp', 0, ['Content' => '<p>We swim every morning in Oliver.</p>']);
-        $this->makePage('Partners', 'partners', 0, ['Content' => '<p>Nothing about the water here.</p>']);
-        $draft = Page::create(['Title' => 'Swim draft', 'URLSegment' => 'swim-draft']);
-        $draft->write();
+        $blog = CustomBlog::create(['Title' => 'Blog', 'URLSegment' => 'blog']);
+        $blog->write();
+        $blog->publishRecursive();
 
-        $response = $this->get('/search/?s=swim');
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertStringContainsString('noindex', (string) $response->getHeader('X-Robots-Tag'));
-        $body = $response->getBody();
-        $this->assertStringContainsString('<h1 class="entry-title">Search Results for: swim</h1>', $body);
-        $this->assertStringContainsString('value="swim"', $body, 'the search boxes keep the term');
-        $content = substr($body, (int) strpos($body, '<div id="content"'), (int) strpos($body, '<footer id="colophon"') - (int) strpos($body, '<div id="content"'));
-        $this->assertLessThan(strpos($content, '/training-camp/'), strpos($content, '/swim-services/'), 'a title match comes first');
-        $this->assertStringNotContainsString('/partners/', $content);
-        $this->assertStringNotContainsString('swim-draft', $content, 'an unpublished page is never a result');
+        foreach (['/', '/swim-services/', '/blog/'] as $url) {
+            $response = $this->get($url);
+            $this->assertSame(200, $response->getStatusCode(), $url);
+            $body = $response->getBody();
+            $this->assertStringNotContainsString('search-form', $body, "no search box on {$url}");
+            $this->assertStringNotContainsString('name="s"', $body, $url);
+            $this->assertStringNotContainsString('topsearch', $body, $url);
+            $this->assertStringNotContainsString('/search/', $body, $url);
+            $this->assertStringContainsString('nx-no-search', $body, $url);
+        }
+        // The blog with no posts: the old theme's text, without its search sentence.
+        $empty = $this->get('/blog/')->getBody();
+        $this->assertStringContainsString('<p>It seems we can&rsquo;t find what you&rsquo;re looking for.</p>', $empty);
+        $this->assertStringNotContainsString('searching', $empty);
 
-        $none = $this->get('/search/?s=zzzqqq')->getBody();
-        $this->assertStringContainsString('Nothing Found', $none);
+        foreach (['/search/', '/search/?s=swim', '/search/swim/', '/search/?s=%25'] as $url) {
+            $response = $this->get($url);
+            $this->assertSame(301, $response->getStatusCode(), $url);
+            $location = (string) $response->getHeader('Location');
+            $this->assertMatchesRegularExpression('#^https?://[^/]+/$#', $location, "{$url} goes to the home page, term dropped");
+        }
 
-        // A term is printed escaped, in the heading and in the search boxes.
-        $hostile = $this->get('/search/?s=' . rawurlencode('"><script>alert(1)</script>'))->getBody();
-        $this->assertStringNotContainsString('<script>alert(1)</script>', $hostile);
-
-        // WordPress's own search address is passed on.
         $old = $this->get('/?s=swim');
-        $this->assertSame(301, $old->getStatusCode());
-        $this->assertStringEndsWith('/search/?s=swim', (string) $old->getHeader('Location'));
+        $this->assertSame(200, $old->getStatusCode(), 'WordPress\'s /?s=term is just the home page');
+        $this->assertStringContainsString('<body class="home page', $old->getBody());
+        $this->assertStringNotContainsString('s=swim', $old->getBody(), 'the term is not printed anywhere');
+        $this->assertStringNotContainsString('Search Results', $old->getBody());
     }
 
     // --- helpers -----------------------------------------------------------------------------------------

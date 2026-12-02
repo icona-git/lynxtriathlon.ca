@@ -18,7 +18,8 @@ linkfield, googlesitemaps, SEO module, redirects (silverstripe/redirectedurls). 
 ## Site rules
 
 - **Same look as the WordPress site.** Layout, homepage slider, Open Sans headings, 16px body, colours and
-  the footer lists (search, recent posts, archives, categories) follow the old `i-max` theme. No redesign.
+  the footer lists (recent posts, archives, categories) follow the old `i-max` theme. No redesign. The one
+  thing left out is search (below).
 - **Blog posts keep their dated addresses**, `/YYYY/MM/DD/post-slug/`, with no redirect. Every row of the
   URL inventory must resolve, and every other old WordPress address redirects (section "Old WordPress
   addresses").
@@ -62,8 +63,13 @@ What differs from the WordPress page, on purpose:
 
 - One `<h1>` per page. The theme printed the site title as an `<h1>` on every page and every post title in a
   list as another. The site title is now an `<h1>` only on the home page, and list titles are `<h2>`.
-- The footer has Search, Recent Posts, Archives and Categories. The old footer also had "Recent Comments"
-  (always empty: comments were closed) and "Meta" (WordPress's own log-in links). Neither came over.
+- The footer has Recent Posts, Archives and Categories. The old footer also had a Search box, "Recent Comments"
+  (always empty: comments were closed) and "Meta" (WordPress's own log-in links). None came over.
+- **No search** (Dave, 2026-12-02: nobody used it, and removing it is the safest bet). No search box in the
+  header or the footer; the body class is the theme's own `nx-no-search`, which sets the menu flush right as the
+  old theme did without the box. `/search/` and anything under it answer 301 to the home page, the term dropped
+  (`WordPressRedirectController`, kind `search`). WordPress's `/?s=term` is simply the home page: nothing reads
+  `s`. The empty blog list prints the old theme's text without its search sentence.
 - The footer credit "Powered by WordPress, Theme i-max by TemplatesNext" is gone. The copyright line stays.
 - No right-hand sidebar anywhere. The old theme's sidebar area was empty; the lists people remember sat in
   the footer of every page, which is where they are here.
@@ -85,8 +91,6 @@ What differs from the WordPress page, on purpose:
   and drops a race the day after its last day. Past races stay in the tab, marked "Hidden (past)". "Date as
   shown" overrides the printed date, for wording such as "Every Saturday". A race is live when saved: there
   is no publish step for races. "Text after the list" (Main tab) is the line printed under the last race.
-- **Search** is at `/search/?s=term`, from the box in the header and the one in the footer. It matches the
-  title and body of published pages and posts. WordPress's `/?s=term` redirects to it.
 - **Contact Us** is a `ContactPage` (userforms). Fields are on the Form Fields tab, the address mail goes to on
   the Recipients tab, the button text and thank-you message on the Configuration tab.
 
@@ -383,7 +387,7 @@ hop, to the page that now holds it:
   editor can change them; like every redirect there, they act only when no page answers. The seed never changes a
   redirect that exists.
 - These first segments are reserved, because WordPress used them: a page with the URL segment `category`, `tag`,
-  `feed` or `wp-content` would never be reached (`app/_config/routes.yml`).
+  `feed`, `search` or `wp-content` would never be reached (`app/_config/routes.yml`).
 
 Run it locally after the media import (which fills the file address table: running it again on an imported site
 changes nothing else), then seed the page redirects:

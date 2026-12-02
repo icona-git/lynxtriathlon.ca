@@ -201,13 +201,15 @@ namespace {
 
         /**
          * The classes on <body>. The vendored i-max stylesheet keys its layout on the ones WordPress and the
-         * theme printed there: the theme options the old site ran with (wide layout, one-column blog, search
-         * in the header) and the kind of page. "single-author" is deliberately absent: more than one person
-         * has published posts, so the old site showed each post's author.
+         * theme printed there: the theme options the old site ran with (wide layout, one-column blog) and the
+         * kind of page. The old site had a search box in the header ("nx-show-search"); this one has no search
+         * (2026-12-02), so it carries the theme's own class for that, "nx-no-search", which sets the menu flush
+         * right. "single-author" is deliberately absent: more than one person has published posts, so the old
+         * site showed each post's author.
          */
         public function BodyClasses(): string
         {
-            $classes = array_merge($this->bodyTypeClasses(), ['nx-wide', 'onecol-blog', 'nx-show-search']);
+            $classes = array_merge($this->bodyTypeClasses(), ['nx-wide', 'onecol-blog', 'nx-no-search']);
             if ($this->FullWidth) {
                 $classes[] = 'nx-full-width';
             }

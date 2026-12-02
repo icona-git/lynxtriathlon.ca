@@ -14,10 +14,14 @@ After:
   - '#rootroutes'
   - '#coreroutes'
 ---
-# Site search, /search/?s=term. See app/src/Control/SearchController.php.
 SilverStripe\Control\Director:
   rules:
-    'search': App\Control\SearchController
+    # The site has no search (Dave, 2026-12-02: removed, nobody used it). /search/ and anything under it, the
+    # address this build searched at for its first two days and WordPress's /search/<term>/, go to the home page.
+    # WordPress's other form, /?s=term, is simply the home page: nothing reads "s" any more.
+    'search':
+      Controller: App\Control\WordPressRedirectController
+      Kind: search
     # Old WordPress addresses (checklist step 7). These first segments are reserved: a page given one of them as
     # its URL segment would never be reached.
     #   /wp-content/uploads/<path>  301 to the file that stands for it, 404 if unpublished (WordPressUploadsController)
