@@ -10,7 +10,6 @@
 				<div class="entry-content">
 					$Content
 					$Form
-					$ElementalArea
 				</div>
 			</article>
 		</div>

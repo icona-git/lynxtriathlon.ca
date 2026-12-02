@@ -92,6 +92,14 @@ class CustomBlogPost extends BlogPost
         $f->setFolderName('Blog');
         $fields->addFieldToTab('Root.Main',$f,'Content');
 
+        // The featured image sits just above the post text, after the link and file fields, where it was while pages
+        // had a blocks area (blocks are off since 2026-12-02; without this it moves up under the navigation label).
+        $featured = $fields->dataFieldByName('FeaturedImage');
+        if ($featured) {
+            $fields->removeByName('FeaturedImage');
+            $fields->addFieldToTab('Root.Main', $featured, 'Content');
+        }
+
         // The URL segment field shows its parent's link as the prefix (/blog/); show the dated one instead.
         $parts = $this->getURLDateParts();
         $segmentField = $fields->dataFieldByName('URLSegment');

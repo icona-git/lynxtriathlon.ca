@@ -21,7 +21,7 @@ class ContactPage extends UserDefinedForm
         $fields = parent::getCMSFields();
 
         if (!$fields->dataFieldByName('Content')) {
-            $fields->addFieldToTab('Root.Main', HTMLEditorField::create('Content'), 'ElementalArea');
+            $fields->addFieldToTab('Root.Main', HTMLEditorField::create('Content'));
         }
 
         return $fields;

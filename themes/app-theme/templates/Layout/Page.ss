@@ -6,7 +6,6 @@
 			<article class="page type-page hentry">
 				<div class="entry-content">
 					$Content
-					$ElementalArea
 					$Form
 				</div>
 			</article>
