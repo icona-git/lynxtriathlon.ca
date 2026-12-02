@@ -16,7 +16,7 @@
 			<%-- The WordPress site had no logo image: the header is the site title and tagline as text
 			     (Settings > Main). The title is the page's h1 only on the home page, which has no title bar. --%>
 			<span id="site-titlendesc">
-				<a class="home-link" href="$BaseHref" title="$SiteConfig.Title.ATT" rel="home">
+				<a class="home-link" href="$BaseURL" title="$SiteConfig.Title.ATT" rel="home">
 					<% if $ClassName.ShortName == 'HomePage' %><h1 class="site-title">$SiteConfig.Title</h1><% else %><span class="site-title">$SiteConfig.Title</span><% end_if %>
 					<% if $SiteConfig.Tagline %><span class="site-description">$SiteConfig.Tagline</span><% end_if %>
 				</a>

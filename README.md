@@ -436,6 +436,10 @@ serves a broken site: the `silverstripe-cache` folder, `composer install --no-de
 Settings are filled and the built theme is deployed, or the static 404 and 500 pages keep the placeholder
 site name. Then open `/admin/?flush=1` in a browser as an admin before probing anything.
 
+The static copies (`public/assets/error-404.html`, `error-500.html`) are rendered on the command line, where the
+site's absolute address is `http://`. Templates therefore link home with `$BaseURL` (`/`), never `$BaseHref`, or
+those copies link to `http://` (`ErrorPageLinksTest`).
+
 ## At launch
 
 - `https://lynxtriathlon.ca/robots.txt` answers with the `Sitemap:` line, and `/sitemap.xml` answers 200 with no
