@@ -202,6 +202,13 @@ cd "/Users/dave/Documents/Projects/ICONA/Clients/WPE/Lynx/site.nosync"
 ddev exec -- env SS_DATABASE_USERNAME=root SS_DATABASE_PASSWORD=root vendor/bin/phpunit
 ```
 
+**The feeds** (`/blog/rss/`, `rss/` after a category or tag, and WordPress's `/feed/`, which redirects to
+`/blog/rss/`) list the newest 10 posts, each in full, as WordPress's did (`posts_per_rss` 10, `rss_use_excerpt` 0).
+The number is `CustomBlogController.rss_posts_limit`. Keep it small: the first request after a flush or deploy
+reads the size of every image in the feed's posts, and ImageMagick keeps what each image used until the request
+ends. All 162 posts (373 images) ran it out of its resources on Bertha; the newest 10 (52 images on 2 Dec 2026)
+use about half of Ubuntu's default 1 GiB disk allowance. `BlogRssFeedTest` covers the limit.
+
 Theme build (after any change in `css/src` or `js/src`; commit `css/dist` and `js/dist`):
 
 ```bash

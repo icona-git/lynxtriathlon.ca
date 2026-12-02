@@ -4,6 +4,7 @@ namespace App\Pages;
 
 use DateTimeImmutable;
 use IntlDateFormatter;
+use Override;
 use SilverStripe\Blog\Model\BlogController;
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
@@ -26,6 +27,24 @@ class CustomBlogController extends BlogController
     private static $allowed_actions = [
         'wordpressPage',
     ];
+
+    /**
+     * How many posts a feed lists (/blog/rss/, and rss/ after a category or tag): the newest ones, as on the
+     * WordPress site, whose 2026-11-30 backup has posts_per_rss = 10 and rss_use_excerpt = 0 (each item in full).
+     */
+    private static $rss_posts_limit = 10;
+
+    /**
+     * Every feed the blog module serves passes through here. Unlimited, the feed rendered all 162 posts in full:
+     * on a cold image cache (after a flush or a deploy) that one request read the size of every image in them and
+     * ran ImageMagick out of its per-process resources, so it answered 500 and the retry 200.
+     */
+    #[Override]
+    protected function rssFeed($blogPosts, $link)
+    {
+        $limit = (int) static::config()->get('rss_posts_limit');
+        return parent::rssFeed($limit > 0 ? $blogPosts->limit($limit) : $blogPosts, $link);
+    }
 
     /**
      * WordPress's later pages of the blog, /blog/page/N/, answer a 301 to the same page of this list
