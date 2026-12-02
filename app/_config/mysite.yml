@@ -23,6 +23,12 @@ SilverStripe\CMS\Model\SiteTree:
     - 'App\Pages\TopLevelPage'
     - 'App\Pages\PersonPage'
     - 'App\Pages\PracticeAreaPage'
+    # Framework types the club never adds (Dave, 2026-12-02). The site's 404 and 500 pages already exist, the contact
+    # page is a Contact Page (a userforms page of its own), and old addresses are CMS > Redirects records.
+    - 'SilverStripe\ErrorPage\ErrorPage'
+    - 'SilverStripe\CMS\Model\RedirectorPage'
+    - 'SilverStripe\CMS\Model\VirtualPage'
+    - 'SilverStripe\UserForms\Model\UserDefinedForm'
 
 SilverStripe\SiteConfig\SiteConfig:
   extensions:
@@ -67,3 +73,8 @@ UndefinedOffset\NoCaptcha\Forms\NocaptchaField:
     proxy_server: "" #Your proxy server address (optional)
     proxy_port: "" #Your proxy server address port (optional)
     proxy_auth: "" #Your proxy server authentication information (optional)
+
+# Block Styles (the starter's block variants) are out of the left menu: blocks are off (app/_config/elements.yml).
+# The screen still answers at /admin/blockstyles/ for ICONA, and tasks:my-task still seeds its rows.
+App\Admin\BlockStyleAdmin:
+  ignore_menuitem: true

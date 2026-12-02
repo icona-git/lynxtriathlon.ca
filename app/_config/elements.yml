@@ -1,18 +1,12 @@
 # SilverStripe Elemental Blocks Configuration
 # https://github.com/dnadesign/silverstripe-elemental
 
-# Use Page as our base
-Page:
-  extensions:
-    - DNADesign\Elemental\Extensions\ElementalPageExtension
-  allowed_elements:
-     - App\Elements\SectionContentBlock
-     - App\Elements\BucketsBlock
-     - App\Elements\SpecialListBlock
-     - App\Elements\PersonBlock
-# App\Pages\CustomBlogPost:
-#   extensions:
-#     - DNADesign\Elemental\Extensions\ElementalPageExtension: false
+# Blocks are off on this site (Dave, 2026-12-02): no Lynx page used one and the Element table is empty, so pages
+# carry no Blocks area. The starter attached the area to Page here:
+#   Page: extensions: [DNADesign\Elemental\Extensions\ElementalPageExtension], allowed_elements: [the four blocks]
+# Taking it off writes nothing to the database: the ElementalAreaID column and the empty ElementalArea rows stay,
+# unused. The module stays installed: the block classes, BlockStyle and tasks:my-task's block-style seeding still
+# load. To switch blocks back on, restore the two settings above and run db:build.
 
 # Don't include the default front end css styles.
 DNADesign\Elemental\Controllers\ElementController:

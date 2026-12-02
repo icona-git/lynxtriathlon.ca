@@ -11,8 +11,8 @@ build checklist), `LYNX-WP-ANALYSIS-2026-11-30.md` (what the WordPress site hold
 backup zips beside them are the only content source. They hold credentials: read from them, never copy
 `wp-config.php` or anything under `ai1wm-backups/` into this repo.
 
-Stack: SilverStripe 6.2 (recipe-cms), PHP 8.4, MariaDB 10.11, elemental, userforms with reCAPTCHA v3, blog,
-linkfield, googlesitemaps, SEO module, redirects (silverstripe/redirectedurls). Local: DDEV project
+Stack: SilverStripe 6.2 (recipe-cms), PHP 8.4, MariaDB 10.11, elemental (installed, blocks off), userforms with
+reCAPTCHA v3, blog, linkfield, googlesitemaps, SEO module, redirects (silverstripe/redirectedurls). Local: DDEV project
 `lynxtriathlon`. Nothing runs on the Mac itself: PHP, Composer and Node run inside DDEV.
 
 ## Site rules
@@ -92,11 +92,18 @@ What differs from the WordPress page, on purpose:
   photo and must never cover a face: check a new photo on a phone and on a wide screen.
 - **Any page.** The red title bar shows the page title, or "Hero Title" (Hero tab) when one is filled. The Blog
   page uses that for "Welcome to the LYNX Triathlon Blog". Settings > "Full-width layout" is the old "TX Full
-  Width" template.
+  Width" template. Hero Title is the only field on the Hero tab: the starter's other hero fields print only on its
+  law-firm page types, and their columns stay, empty.
 - **Menu.** The header lists top-level pages in page-tree order, each with its child pages. A new page is in
   the menu unless "Show in Main Menu" is unticked (Settings tab).
 - **Settings** (left menu) has no ContactBanner tab: the starter's contact banner prints only on its law-firm
   page types, which this site does not use. The `BookingBanner*` columns stay in the database, empty.
+- **No blocks** (Dave, 2026-12-02). Pages have no Blocks area (`app/_config/elements.yml`; no Lynx page used one),
+  and Block Styles is out of the left menu (it still answers at `/admin/blockstyles/`). "Add new page" offers Page,
+  Home Page, Race List Page, Blog, Blog Post and Contact Page: Error Page, Redirector Page, Virtual Page and User
+  Defined Form are hidden with the law-firm types (`hide_pagetypes`). A page of a hidden type, such as the 404 and
+  500 pages, keeps its own type first in its Settings > Page type list (`Page::getSettingsFields()`), so saving
+  its Settings never changes it. Nothing in the database changed: the empty `ElementalArea` rows and columns stay.
 - **Race Listings** is a `RaceListPage`. The Races tab holds one record per race: name, first day, last day,
   type, distances, location, organizer and web address. The page sorts races under year and month headings
   and drops a race the day after its last day. Past races stay in the tab, marked "Hidden (past)". "Date as

@@ -10,6 +10,7 @@ namespace {
     use SilverStripe\ErrorPage\ErrorPage;
     use SilverStripe\Forms\TextareaField;
     use SilverStripe\Forms\CheckboxField;
+    use SilverStripe\Forms\DropdownField;
     use SilverStripe\Forms\HTMLEditor\HTMLEditorField;
     use SilverStripe\AssetAdmin\Forms\UploadField;
 
@@ -60,46 +61,15 @@ namespace {
         {
             $fields = parent::getCMSFields();
 
-            $fields->addFieldToTab('Root.Hero', \SilverStripe\Forms\DropdownField::create(
-                'HeroLayout',
-                'Hero Layout',
-                [
-                    ''             => 'Default — headline only',
-                    'bleed-intro'  => 'Bleed Intro — hero + white intro section with logo cutout',
-                ]
-            )->setDescription('Bleed Intro extends the hero image behind an intro content block below. Requires HeroContent to be set.'));
-
-            $fields->addFieldToTab('Root.Hero', \SilverStripe\Forms\TextField::create(
-                'HeroLabel',
-                'Hero Label (gold text)'
-            )->setDescription('Short label above the headline — e.g. "About" or "Criminal Defence". Defaults to parent page name if left empty.'));
-
+            // The Hero tab holds only Hero Title (Dave, 2026-12-02: the starter's other hero fields off). Hero Title is
+            // the one Lynx templates print, in the red title bar (TitleBarText(); the Blog page uses it). The
+            // starter's layout, label, images, focus and hero content print only on its law-firm page types, which
+            // this site hides; their columns stay, empty on every page (checked 2 Dec 2026), and the SEO code still
+            // reads HeroImage and HeroContent if one is ever set.
             $fields->addFieldToTab('Root.Hero', \SilverStripe\Forms\TextField::create(
                 'HeroTitle',
                 'Hero Title'
-            )->setDescription('Override the hero headline. Defaults to the page title if left empty.'));
-
-            $f = UploadField::create('HeroImage');
-            $f->setFolderName('Hero');
-            $f->setDescription('Top Hero Banner');
-            $fields->addFieldToTab('Root.Hero', $f);
-
-            $f = UploadField::create('HeroImageMobile');
-            $f->setFolderName('Hero');
-            $f->setDescription('Optional mobile-specific hero image (used below 992px). Falls back to a cropped version of the main image if left empty.');
-            $fields->addFieldToTab('Root.Hero', $f);
-
-            $fields->addFieldToTab('Root.Hero', \SilverStripe\Forms\DropdownField::create(
-                'HeroFocusX',
-                'Hero image focus',
-                [
-                    'Left'   => 'Left side',
-                    'Center' => 'Centre',
-                    'Right'  => 'Right side',
-                ]
-            )->setDescription('Narrow screens crop the sides of the hero photo; this chooses which side stays in view. Text must never cover a face: after changing the photo or this setting, check the page on a phone. A page without its own hero image uses its parent\'s image and this setting from the parent.'));
-
-            $fields->addFieldToTab('Root.Hero', HTMLEditorField::create('HeroContent'));
+            )->setDescription('Shown in the red title bar instead of the page name. Leave empty to show the page name.'));
 
             $f = UploadField::create('TeaserImage');
             $f->setFolderName('Teasers');
@@ -107,7 +77,10 @@ namespace {
             $fields->addFieldToTab('Root.Teaser', $f);
             $fields->addFieldToTab('Root.Teaser', HTMLEditorField::create('TeaserContent', 'Teaser Text')->setDescription('Short description for card grids and listing pages.'));
 
-            $fields->addFieldToTab('Root.Main', HTMLEditorField::create('Content'),'ElementalArea');
+            // The page text, once, in the Main tab (blocks are off: there is no Blocks area to place it above).
+            if (!$fields->dataFieldByName('Content')) {
+                $fields->addFieldToTab('Root.Main', HTMLEditorField::create('Content'));
+            }
 
             $fields->addFieldToTab('Root.SEO.SEORoot.Schema', TextAreaField::create('SchemaJson')->setRows(25));            
             return $fields;
@@ -131,6 +104,13 @@ namespace {
                 $visibility->push(CheckboxField::create('FullWidth', 'Full-width layout')
                     ->setDescription('The page body runs edge to edge with no side padding (the old "TX Full Width" template). The home page uses it.'));
             }
+            // A page keeps its own type in the "Page type" list even when "Add new page" hides that type
+            // (hide_pagetypes, app/_config/mysite.yml): the 404 and 500 pages are Error Pages. Without this their list
+            // opens on another type, and saving the Settings tab would turn the page into it.
+            $classField = $fields->dataFieldByName('ClassName');
+            if ($classField instanceof DropdownField && !array_key_exists($this->ClassName, $classField->getSource())) {
+                $classField->setSource([$this->ClassName => $this->i18n_singular_name()] + $classField->getSource());
+            }
             return $fields;
         }
 
@@ -142,7 +122,15 @@ namespace {
                 'ShowInFooterMenu',
                 'ShowInFooterUtilityMenu',
                 'HideRailNav',
-                'FullWidth'
+                'FullWidth',
+                // The starter's hero fields this site does not use (see getCMSFields()). Without these the scaffolder
+                // would put them on the Main tab.
+                'HeroLayout',
+                'HeroLabel',
+                'HeroImage',
+                'HeroImageMobile',
+                'HeroFocusX',
+                'HeroContent',
             ]
         ];
 

@@ -28,8 +28,6 @@
 					<% end_loop %>
 
 					$ClosingContent
-
-					$ElementalArea
 				</div>
 			</article>
 		</div>
