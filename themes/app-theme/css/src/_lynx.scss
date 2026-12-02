@@ -122,3 +122,33 @@ video.wp-video-shortcode {
 	height: auto;
 	display: inline-block;
 }
+
+// The CMS editor's alignment. Its align buttons and its image dialog add SilverStripe's classes, not WordPress's:
+// text-left, text-center or text-right on a paragraph, heading or list item, and left, right, center, leftAlone or
+// rightAlone on an image (a captioned image also gets a div.captionImage box with the same class, and a
+// p.caption). The old theme styled only WordPress's classes (alignleft and the rest, which the imported pages
+// keep), so without these the buttons did nothing on the page. They copy the theme's own alignment rules
+// (imax/_style.scss, "Images"). No imported page or post used these classes on 2 Dec 2026, so they change no
+// existing page: only what editors align from now on. css/src/editor.scss shows the same in the editor.
+.entry-content {
+	.text-left { text-align: left; }
+	.text-center { text-align: center; }
+	.text-right { text-align: right; }
+	img.left,
+	.captionImage.left { float: left; }
+	img.right,
+	.captionImage.right { float: right; }
+	img.left { margin: 5px 20px 5px 0; }
+	img.right { margin: 5px 0 5px 20px; }
+	.captionImage.left { margin: 5px 10px 5px 0; }
+	.captionImage.right { margin: 5px 0 5px 10px; }
+	img.center,
+	.captionImage.center { display: block; margin-left: auto; margin-right: auto; }
+	img.center { margin-top: 5px; margin-bottom: 5px; }
+	img.leftAlone,
+	img.rightAlone { display: block; margin-top: 5px; margin-bottom: 5px; }
+	img.rightAlone { margin-left: auto; }
+	.captionImage { max-width: 100%; }
+	.captionImage img { display: block; float: none; margin: 0; }   // the image carries the box's class too
+	p.caption { color: #666; font-size: 12px; font-weight: 300; margin: 0; }
+}

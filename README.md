@@ -58,6 +58,17 @@ printed. Rules for working on it:
 - **Fonts** are served from the site, not from Google: Open Sans (300, 400, 700 and their italics) and Roboto
   (300, 400, 700), the set the old site loaded. The woff2 files are in `themes/app-theme/fonts/` and their
   `@font-face` rules in `css/src/_fonts.scss`. See "Fonts" below before changing either.
+- **The 404 page** is the theme's (`templates/SilverStripe/ErrorPage/Layout/ErrorPage.ss`): the red bar, empty as
+  WordPress printed it, the theme's large "404" icon over "Not found", then its two lines, verbatim less "Maybe try a
+  search?" (the site has no search). The text is the template's: what the CMS's "Page not found" page holds is not
+  printed, as WordPress printed none, and neither is the framework's "Error detail" line. The 500 page keeps the
+  default page layout.
+- **The CMS editor** (`css/src/editor.scss`, built to `css/dist/editor.css`) shows page text as the site does: the
+  theme's font, sizes, colours, lists, quotes and image alignment. The Styles menu offers TinyMCE's own formats
+  only: `app/_config.php` switches off the importcss plugin, which listed every class in the stylesheet as a style.
+  The editor's align buttons and image dialog add SilverStripe's classes (`text-center`, an image's `left`, `right`,
+  `center`, `leftAlone`), which the theme never styled; `_lynx.scss` gives them the theme's own alignment rules, so
+  what an editor aligns looks the same on the page.
 
 What differs from the WordPress page, on purpose:
 

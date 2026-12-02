@@ -18,9 +18,12 @@ date_default_timezone_set('UTC');
 //     ->enablePlugins('hr');
 TinyMCEConfig::get('cms')
     ->enablePlugins('hr')
+    // importcss turned every class in the editor stylesheet into an entry in the Styles menu (A.BTN, img.left and
+    // so on). The Styles menu keeps TinyMCE's own formats (headings, paragraph, blockquote ...); the stylesheet
+    // (themes/app-theme/css/dist/editor.css) only makes the text look as it does on the site.
+    ->disablePlugins('importcss')
     ->setButtonsForLine(1, ['styles','|','bold', 'italic','alignleft','aligncenter','alignright','|','removeformat','visualblocks','code' ])
     ->setButtonsForLine(2, ['bullist','numlist','outdent','indent','|','blockquote','hr','|','sslink', 'unlink', 'ssmedia'] )
-    ->setOption('importcss_append', true)
     // Beyond 'small': what the imported WordPress content uses that the editor would otherwise strip the first
     // time someone saves an old post: underlines (113 of them), the Vimeo/YouTube players WordPress printed, and
     // WordPress's [video] markup. Never script.
